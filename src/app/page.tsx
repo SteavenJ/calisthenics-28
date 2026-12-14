@@ -488,6 +488,8 @@ export default function HomePage() {
                         ? 'REST DAY'
                         : d.type === 'test'
                         ? 'MAX TEST'
+                        : d.title.startsWith('Hari ')
+                        ? `${d.title.split('•')[0].trim()} (${d.exercises.length})`
                         : `${d.exercises.length} Gerakan`}
                     </span>
 

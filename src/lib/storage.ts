@@ -4,7 +4,7 @@ import { LeaderboardEntry, PvPRoom, UserProfile, WorkoutLog, WorkoutProgram } fr
 
 const KEYS = {
   PROFILE: 'cal28_profile_v1',
-  PROGRAMS: 'cal28_programs_v1',
+  PROGRAMS: 'cal28_programs_v2',
   LOGS: 'cal28_logs_v1',
   ROOMS: 'cal28_pvp_rooms_v1',
 };

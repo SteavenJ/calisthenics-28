@@ -6,9 +6,36 @@ import {
 } from '@/data/phases';
 
 describe('Fase 00 - Fase 04 Progression System (TDD)', () => {
-  it('provides all 5 phase programs from fase-00 to fase-04', () => {
+  it('provides all 5 phase programs from fase-00 to fase-04 as full 28-day schedules', () => {
     const ids = PHASE_PROGRAMS.map((p) => p.id);
     expect(ids).toEqual(['fase-00', 'fase-01', 'fase-02', 'fase-03', 'fase-04']);
+
+    PHASE_PROGRAMS.forEach((prog) => {
+      expect(prog.durationDays).toBe(28);
+      expect(prog.days).toHaveLength(28);
+
+      // KaburGym rule: never > 2 consecutive workout days
+      let consecutive = 0;
+      prog.days.forEach((d) => {
+        if (d.type === 'workout') {
+          consecutive += 1;
+          expect(consecutive).toBeLessThanOrEqual(2);
+        } else {
+          consecutive = 0;
+        }
+      });
+    });
+
+    // Fase 00 has 3 workout days per week (12 workout days in 28 days)
+    const fase0 = PHASE_PROGRAMS[0];
+    const f0Workouts = fase0.days.filter((d) => d.type === 'workout');
+    expect(f0Workouts).toHaveLength(12);
+
+    // Fase 01-04 have 4 workout days per week (16 workout days: Hari A, B, C, D)
+    PHASE_PROGRAMS.slice(1).forEach((prog) => {
+      const workouts = prog.days.filter((d) => d.type === 'workout');
+      expect(workouts).toHaveLength(16);
+    });
   });
 
   it('evaluates Tes 2 Menit correctly for Fase 00 vs Fase 01+', () => {
