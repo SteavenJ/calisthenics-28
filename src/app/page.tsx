@@ -46,6 +46,7 @@ import {
   saveRooms,
   SEED_GLOBAL_PLAYERS,
 } from '@/lib/storage';
+import { CountdownPage } from '@/components/CountdownPage';
 import { PlacementTestModal } from '@/components/PlacementTestModal';
 import { ProgramEditor } from '@/components/ProgramEditor';
 import { PvPLeaderboard } from '@/components/PvPLeaderboard';
@@ -73,6 +74,7 @@ export default function HomePage() {
   const [playingDayNum, setPlayingDayNum] = useState<number | null>(null);
   const [expressMode, setExpressMode] = useState(false);
   const [showPlacementTest, setShowPlacementTest] = useState(false);
+  const [previewCountdown, setPreviewCountdown] = useState(false);
   const [adaptiveFeedback, setAdaptiveFeedback] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
 
@@ -148,6 +150,15 @@ export default function HomePage() {
       <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">
         Memuat program Calisthenics 28...
       </div>
+    );
+  }
+
+  if (previewCountdown) {
+    return (
+      <CountdownPage
+        targetIso={`${profile.startDate}T00:00:00+08:00`}
+        onExitPreview={() => setPreviewCountdown(false)}
+      />
     );
   }
 
@@ -403,6 +414,14 @@ export default function HomePage() {
           >
             <Sliders className="h-4 w-4" />
             Program Editor
+          </button>
+          <button
+            onClick={() => setPreviewCountdown(true)}
+            className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/15 transition"
+            title="Lihat desain Countdown Page untuk user biasa"
+          >
+            <Clock className="h-4 w-4" />
+            Preview Countdown
           </button>
         </nav>
       </header>
