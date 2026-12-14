@@ -41,6 +41,7 @@ import {
   loadProfile,
   loadPrograms,
   loadRooms,
+  resetProgressStorage,
   saveLogs,
   saveProfile,
   savePrograms,
@@ -357,6 +358,14 @@ export default function HomePage() {
     URL.revokeObjectURL(url);
   };
 
+  const handleResetProgress = () => {
+    const fresh = resetProgressStorage();
+    setProfile(fresh);
+    setLogs([]);
+    setSelectedDayNum(1);
+    setAdaptiveFeedback('Progres latihan berhasil direset ke kondisi awal (Day 1, 0 XP).');
+  };
+
   const getDayStatus = (dayNumber: number) => {
     const dayLogs = logs.filter(
       (l) => l.programId === activeProgram.id && l.dayNumber === dayNumber
@@ -601,13 +610,22 @@ export default function HomePage() {
                 </h2>
                 <p className="text-xs text-slate-400">{activeProgram.subtitle}</p>
               </div>
-              <button
-                onClick={handleSimulateMissedDay}
-                className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-medium text-slate-300 hover:bg-slate-700"
-                title="Uji logika Opsi B: menurunkan target sesi berikutnya jika hari terlewat"
-              >
-                Simulasi Terlewat (Uji Adaptif)
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={handleSimulateMissedDay}
+                  className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-medium text-slate-300 hover:bg-slate-700"
+                  title="Uji logika Opsi B: menurunkan target sesi berikutnya jika hari terlewat"
+                >
+                  Simulasi Terlewat (Uji Adaptif)
+                </button>
+                <button
+                  onClick={handleResetProgress}
+                  className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-1.5 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20"
+                  title="Hapus seluruh progres dan kembali ke Day 1"
+                >
+                  Reset Progres
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">

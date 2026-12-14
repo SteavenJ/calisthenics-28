@@ -93,6 +93,14 @@ export function saveRooms(rooms: PvPRoom[]): void {
   safeWrite(KEYS.ROOMS, rooms);
 }
 
+export function resetProgressStorage(): UserProfile {
+  if (typeof window !== 'undefined') {
+    window.localStorage.removeItem(KEYS.LOGS);
+    window.localStorage.setItem(KEYS.PROFILE, JSON.stringify(DEFAULT_PROFILE));
+  }
+  return DEFAULT_PROFILE;
+}
+
 export function generateInviteCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let code = '';
