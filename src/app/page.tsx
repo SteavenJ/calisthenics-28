@@ -51,10 +51,12 @@ import {
 import {
   DEFAULT_PROFILE,
   DEFAULT_ROOMS,
+  hasSetNickname,
   loadLogs,
   loadProfile,
   loadPrograms,
   loadRooms,
+  markNicknameSet,
   resetProgressStorage,
   saveLogs,
   saveProfile,
@@ -64,6 +66,7 @@ import {
 } from '@/lib/storage';
 import { AuthModal } from '@/components/AuthModal';
 import { CountdownPage } from '@/components/CountdownPage';
+import { NicknameModal } from '@/components/NicknameModal';
 import { PlacementTestModal } from '@/components/PlacementTestModal';
 import { ProgramEditor } from '@/components/ProgramEditor';
 import { PvPLeaderboard } from '@/components/PvPLeaderboard';
@@ -93,6 +96,7 @@ export default function HomePage() {
   const [showPlacementTest, setShowPlacementTest] = useState(false);
   const [previewCountdown, setPreviewCountdown] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showNicknameModal, setShowNicknameModal] = useState(false);
   const [cloudUser, setCloudUser] = useState<{ id: string; email: string } | null>(null);
   const [cloudGlobalPlayers, setCloudGlobalPlayers] = useState(SEED_GLOBAL_PLAYERS);
   const [adaptiveFeedback, setAdaptiveFeedback] = useState<string | null>(null);
@@ -160,6 +164,9 @@ export default function HomePage() {
       setSelectedDayNum(
         cal.status === 'active' ? cal.activeDayNumber : nextProfile.currentDay
       );
+      if (!hasSetNickname()) {
+        setShowNicknameModal(true);
+      }
       setMounted(true);
 
       // Auto-connect existing or anonymous Supabase session if configured
@@ -970,6 +977,18 @@ export default function HomePage() {
             setAdaptiveFeedback(`Supabase Cloud Sync aktif (${email})!`);
           }}
           onClose={() => setShowAuthModal(false)}
+        />
+      )}
+
+      {/* First-visit Operative Nickname Onboarding */}
+      {showNicknameModal && (
+        <NicknameModal
+          initialName={profile.displayName}
+          onConfirm={(nickname) => {
+            markNicknameSet();
+            updateProfile({ ...profile, displayName: nickname });
+            setShowNicknameModal(false);
+          }}
         />
       )}
     </div>

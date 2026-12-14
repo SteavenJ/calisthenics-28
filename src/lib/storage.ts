@@ -7,7 +7,28 @@ const KEYS = {
   PROGRAMS: 'cal28_programs_v2',
   LOGS: 'cal28_logs_v1',
   ROOMS: 'cal28_pvp_rooms_v2',
+  NICKNAME_SET: 'cal28_nickname_set_v1',
 };
+
+export function generateDefaultCallsign(): string {
+  const num = Math.floor(1000 + Math.random() * 9000);
+  return `Operative #${num}`;
+}
+
+export function sanitizeNickname(raw: string): string {
+  const trimmed = raw.trim().slice(0, 40);
+  return trimmed.length > 0 ? trimmed : generateDefaultCallsign();
+}
+
+export function hasSetNickname(): boolean {
+  if (typeof window === 'undefined') return true;
+  return window.localStorage.getItem(KEYS.NICKNAME_SET) === 'true';
+}
+
+export function markNicknameSet(): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(KEYS.NICKNAME_SET, 'true');
+}
 
 export const DEFAULT_PROFILE: UserProfile = {
   id: 'local-user-1',
@@ -56,7 +77,13 @@ function safeWrite<T>(key: string, value: T): void {
 }
 
 export function loadProfile(): UserProfile {
-  return safeRead<UserProfile>(KEYS.PROFILE, DEFAULT_PROFILE);
+  const stored = safeRead<UserProfile | null>(KEYS.PROFILE, null);
+  if (stored) return stored;
+  const fresh: UserProfile = {
+    ...DEFAULT_PROFILE,
+    displayName: generateDefaultCallsign(),
+  };
+  return fresh;
 }
 
 export function saveProfile(profile: UserProfile): void {
