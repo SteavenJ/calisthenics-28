@@ -76,36 +76,35 @@ export function WorkoutPlayer({ day, scalingFactor, onComplete, onClose }: Worko
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Sync timer/repInput when exercise or set changes
-  useEffect(() => {
-    if (!currentEx || !exDef) return;
-    const target = getAdjustedTarget(currentEx, scalingFactor);
-    setTimerRunning(false);
-    setTimeLeft(exDef.metricType === 'seconds' ? target : 0);
-    setRepInput(exDef.metricType === 'max_reps' ? 10 : target);
-  }, [exIndex, setIndex, currentEx, exDef, scalingFactor]);
-
-  // Countdown tick for Rest or Timed Exercise
+  // Countdown tick for Rest or Timed Exercise (transitions happen inside timeout callback)
   useEffect(() => {
     if (isResting) {
-      if (restRemaining <= 0) {
-        setIsResting(false);
-        playBeep();
-        return;
-      }
-      timerRef.current = setTimeout(() => setRestRemaining((r) => r - 1), 1000);
+      timerRef.current = setTimeout(() => {
+        setRestRemaining((r) => {
+          if (r <= 1) {
+            setIsResting(false);
+            playBeep();
+            return 0;
+          }
+          return r - 1;
+        });
+      }, 1000);
       return () => {
         if (timerRef.current) clearTimeout(timerRef.current);
       };
     }
 
     if (isTimed && timerRunning) {
-      if (timeLeft <= 0) {
-        setTimerRunning(false);
-        playBeep();
-        return;
-      }
-      timerRef.current = setTimeout(() => setTimeLeft((t) => t - 1), 1000);
+      timerRef.current = setTimeout(() => {
+        setTimeLeft((t) => {
+          if (t <= 1) {
+            setTimerRunning(false);
+            playBeep();
+            return 0;
+          }
+          return t - 1;
+        });
+      }, 1000);
       return () => {
         if (timerRef.current) clearTimeout(timerRef.current);
       };
@@ -143,15 +142,26 @@ export function WorkoutPlayer({ day, scalingFactor, onComplete, onClose }: Worko
     const hasMoreSets = setIndex + 1 < currentEx.sets;
     const hasMoreExercises = exIndex + 1 < day.exercises.length;
 
+    const resetInputsFor = (exercise: typeof currentEx) => {
+      const def = EXERCISE_CATALOG[exercise.exerciseKey];
+      const target = getAdjustedTarget(exercise, scalingFactor);
+      setTimerRunning(false);
+      setTimeLeft(def.metricType === 'seconds' ? target : 0);
+      setRepInput(def.metricType === 'max_reps' ? 10 : target);
+    };
+
     if (hasMoreSets) {
       setSetIndex((s) => s + 1);
+      resetInputsFor(currentEx);
       if (currentEx.restSeconds > 0) {
         setRestRemaining(currentEx.restSeconds);
         setIsResting(true);
       }
     } else if (hasMoreExercises) {
+      const nextEx = day.exercises[exIndex + 1];
       setExIndex((e) => e + 1);
       setSetIndex(0);
+      resetInputsFor(nextEx);
       if (currentEx.restSeconds > 0) {
         setRestRemaining(currentEx.restSeconds);
         setIsResting(true);

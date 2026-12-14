@@ -189,6 +189,7 @@ export function PvPLeaderboard({
           <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
             <form onSubmit={handleJoin} className="flex gap-2">
               <input
+                maxLength={12}
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value)}
                 placeholder="Masukkan Invite Code (misal: FIT28)"
@@ -205,6 +206,7 @@ export function PvPLeaderboard({
 
             <form onSubmit={handleCreate} className="flex gap-2">
               <input
+                maxLength={50}
                 value={newRoomName}
                 onChange={(e) => setNewRoomName(e.target.value)}
                 placeholder="Nama Room Baru (misal: Tim Kantor)"

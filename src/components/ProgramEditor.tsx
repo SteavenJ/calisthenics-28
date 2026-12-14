@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Copy, Plus, Save, Trash2 } from 'lucide-react';
 import { EXERCISE_CATALOG } from '@/data/calisthenics28';
 import { DayType, ExerciseKey, ProgramDay, ProgramExercise, WorkoutProgram } from '@/types/workout';
@@ -24,6 +24,8 @@ export function ProgramEditor({
   const [editing, setEditing] = useState<WorkoutProgram>(active);
   const [selectedDayNum, setSelectedDayNum] = useState<number>(1);
   const [savedNotice, setSavedNotice] = useState(false);
+  const idCounterRef = useRef(1);
+  const nextId = (prefix: string) => `${prefix}-${idCounterRef.current++}`;
 
   const selectedDay = editing.days.find((d) => d.dayNumber === selectedDayNum) ?? editing.days[0];
 
@@ -34,7 +36,7 @@ export function ProgramEditor({
   };
 
   const handleCreateNew = () => {
-    const id = `custom-${Date.now()}`;
+    const id = nextId('custom');
     const days: ProgramDay[] = Array.from({ length: 14 }, (_, idx) => ({
       dayNumber: idx + 1,
       type: (idx + 1) % 4 === 0 ? 'rest' : 'workout',
@@ -77,7 +79,7 @@ export function ProgramEditor({
   const handleDuplicate = () => {
     const copy: WorkoutProgram = {
       ...structuredClone(editing),
-      id: `copy-${Date.now()}`,
+      id: nextId('copy'),
       title: `${editing.title} (Versi Saya)`,
       isDefault: false,
       createdAt: new Date().toISOString(),
@@ -122,7 +124,7 @@ export function ProgramEditor({
           ? selectedDay.exercises
           : [
               {
-                id: `d${selectedDay.dayNumber}-${Date.now()}`,
+                id: nextId(`d${selectedDay.dayNumber}`),
                 exerciseKey: 'push_ups',
                 sets: 3,
                 target: 10,
@@ -136,7 +138,7 @@ export function ProgramEditor({
   const handleAddExercise = () => {
     if (!selectedDay) return;
     const newEx: ProgramExercise = {
-      id: `d${selectedDay.dayNumber}-${Date.now()}`,
+      id: nextId(`d${selectedDay.dayNumber}`),
       exerciseKey: 'push_ups',
       sets: 3,
       target: 10,
@@ -210,6 +212,7 @@ export function ProgramEditor({
         <div>
           <label className="mb-1 block text-xs font-medium text-slate-400">Judul Program</label>
           <input
+            maxLength={80}
             value={editing.title}
             onChange={(e) => setEditing({ ...editing, title: e.target.value })}
             className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white focus:border-sky-500 focus:outline-none"
@@ -218,6 +221,7 @@ export function ProgramEditor({
         <div>
           <label className="mb-1 block text-xs font-medium text-slate-400">Deskripsi Singkat</label>
           <input
+            maxLength={160}
             value={editing.subtitle}
             onChange={(e) => setEditing({ ...editing, subtitle: e.target.value })}
             className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white focus:border-sky-500 focus:outline-none"

@@ -77,67 +77,70 @@ export default function HomePage() {
   const [editingName, setEditingName] = useState(false);
 
   useEffect(() => {
-    const rawProfile = loadProfile();
-    const p: UserProfile = {
-      ...DEFAULT_PROFILE,
-      ...rawProfile,
-      startDate: rawProfile.startDate || '2027-01-01',
-    };
-    const progs = loadPrograms();
-    let l = loadLogs();
-    const r = loadRooms();
-
-    const activeProg =
-      progs.find((pr) => pr.id === p.activeProgramId) ?? progs[0];
-    const todayIso = getTodayLocalIso();
-    const cal = getCalendarStatus(p.startDate, todayIso, activeProg.durationDays);
-    const missed = detectMissedDays(activeProg, l, p.startDate, todayIso);
-
-    let nextProfile = p;
-    if (missed.length > 0) {
-      let nextScaling = p.scalingFactor;
-      let lastReason = '';
-      const missedLogs: WorkoutLog[] = missed.map((dayNum) => {
-        const res = computeNextScalingFactor(nextScaling, 0, true);
-        nextScaling = res.nextScaling;
-        lastReason = res.reason;
-        return {
-          id: `auto-miss-${dayNum}-${Date.now()}`,
-          programId: activeProg.id,
-          dayNumber: dayNum,
-          completedAt: new Date().toISOString(),
-          completionRatio: 0,
-          scalingUsed: p.scalingFactor,
-          xpEarned: 0,
-          results: [],
-          status: 'missed',
-        };
-      });
-      l = [...missedLogs, ...l];
-      saveLogs(l);
-      nextProfile = {
-        ...p,
-        streak: 0,
-        scalingFactor: nextScaling,
-        currentDay: cal.activeDayNumber,
+    const id = requestAnimationFrame(() => {
+      const rawProfile = loadProfile();
+      const p: UserProfile = {
+        ...DEFAULT_PROFILE,
+        ...rawProfile,
+        startDate: rawProfile.startDate || '2027-01-01',
       };
-      saveProfile(nextProfile);
-      setAdaptiveFeedback(
-        `${missed.length} hari latihan terlewat terdeteksi otomatis. ${lastReason}`
-      );
-    } else if (cal.status === 'active' && cal.activeDayNumber > p.currentDay) {
-      nextProfile = { ...p, currentDay: cal.activeDayNumber };
-      saveProfile(nextProfile);
-    }
+      const progs = loadPrograms();
+      let l = loadLogs();
+      const r = loadRooms();
 
-    setProfile(nextProfile);
-    setPrograms(progs);
-    setLogs(l);
-    setRooms(r);
-    setSelectedDayNum(
-      cal.status === 'active' ? cal.activeDayNumber : nextProfile.currentDay
-    );
-    setMounted(true);
+      const activeProg =
+        progs.find((pr) => pr.id === p.activeProgramId) ?? progs[0];
+      const todayIso = getTodayLocalIso();
+      const cal = getCalendarStatus(p.startDate, todayIso, activeProg.durationDays);
+      const missed = detectMissedDays(activeProg, l, p.startDate, todayIso);
+
+      let nextProfile = p;
+      if (missed.length > 0) {
+        let nextScaling = p.scalingFactor;
+        let lastReason = '';
+        const missedLogs: WorkoutLog[] = missed.map((dayNum) => {
+          const res = computeNextScalingFactor(nextScaling, 0, true);
+          nextScaling = res.nextScaling;
+          lastReason = res.reason;
+          return {
+            id: `auto-miss-${dayNum}-${Date.now()}`,
+            programId: activeProg.id,
+            dayNumber: dayNum,
+            completedAt: new Date().toISOString(),
+            completionRatio: 0,
+            scalingUsed: p.scalingFactor,
+            xpEarned: 0,
+            results: [],
+            status: 'missed',
+          };
+        });
+        l = [...missedLogs, ...l];
+        saveLogs(l);
+        nextProfile = {
+          ...p,
+          streak: 0,
+          scalingFactor: nextScaling,
+          currentDay: cal.activeDayNumber,
+        };
+        saveProfile(nextProfile);
+        setAdaptiveFeedback(
+          `${missed.length} hari latihan terlewat terdeteksi otomatis. ${lastReason}`
+        );
+      } else if (cal.status === 'active' && cal.activeDayNumber > p.currentDay) {
+        nextProfile = { ...p, currentDay: cal.activeDayNumber };
+        saveProfile(nextProfile);
+      }
+
+      setProfile(nextProfile);
+      setPrograms(progs);
+      setLogs(l);
+      setRooms(r);
+      setSelectedDayNum(
+        cal.status === 'active' ? cal.activeDayNumber : nextProfile.currentDay
+      );
+      setMounted(true);
+    });
+    return () => cancelAnimationFrame(id);
   }, []);
 
   if (!mounted || programs.length === 0) {
@@ -412,6 +415,7 @@ export default function HomePage() {
             {editingName ? (
               <input
                 autoFocus
+                maxLength={40}
                 value={profile.displayName}
                 onChange={(e) =>
                   updateProfile({ ...profile, displayName: e.target.value })

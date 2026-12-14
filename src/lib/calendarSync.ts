@@ -110,6 +110,10 @@ export function detectMissedDays(
     .map((d) => d.dayNumber);
 }
 
+function sanitizeIcsText(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ').replace(/[;,\\]/g, (m) => `\\${m}`).trim();
+}
+
 /**
  * Generates an RFC 5545 iCalendar (.ics) string for Google/Apple Calendar import.
  */
@@ -127,8 +131,8 @@ export function generateICS(program: WorkoutProgram, startDateIso: string): stri
     const nextInfo = getDayDateInfo(startDateIso, day.dayNumber + 1);
     const dtEnd = nextInfo.isoDate.replace(/-/g, '');
 
-    const summary = `Calisthenics D${day.dayNumber}: ${day.title}`;
-    const desc =
+    const summary = sanitizeIcsText(`Calisthenics D${day.dayNumber}: ${day.title}`);
+    const descRaw =
       day.type === 'rest'
         ? 'Rest & Recovery Day'
         : day.exercises
@@ -137,6 +141,7 @@ export function generateICS(program: WorkoutProgram, startDateIso: string): stri
               return e.target > 0 ? `${name} (${e.sets}x${e.target})` : name;
             })
             .join(', ');
+    const desc = sanitizeIcsText(descRaw);
 
     lines.push(
       'BEGIN:VEVENT',

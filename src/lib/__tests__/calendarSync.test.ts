@@ -69,4 +69,13 @@ describe('Real-World Calendar Sync (2027-01-01) (TDD)', () => {
     const eventCount = (ics.match(/BEGIN:VEVENT/g) || []).length;
     expect(eventCount).toBe(28);
   });
+
+  it('sanitizes CR/LF characters in program title to prevent ICS injection', () => {
+    const malicious = {
+      ...CALISTHENICS_28_PROGRAM,
+      title: 'Test\r\nSUMMARY:Injected\nEND:VEVENT',
+    };
+    const ics = generateICS(malicious, '2027-01-01');
+    expect(ics).not.toContain('SUMMARY:Injected');
+  });
 });
