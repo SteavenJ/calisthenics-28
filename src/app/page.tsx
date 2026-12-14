@@ -36,6 +36,7 @@ import {
   getDayDateInfo,
   getTodayLocalIso,
 } from '@/lib/calendarSync';
+import { resolveDevSession, shouldShowCountdown } from '@/lib/devGate';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import {
   createCloudRoom,
@@ -95,6 +96,7 @@ export default function HomePage() {
   const [expressMode, setExpressMode] = useState(false);
   const [showPlacementTest, setShowPlacementTest] = useState(false);
   const [previewCountdown, setPreviewCountdown] = useState(false);
+  const [lockedToCountdown, setLockedToCountdown] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showNicknameModal, setShowNicknameModal] = useState(false);
   const [cloudUser, setCloudUser] = useState<{ id: string; email: string } | null>(null);
@@ -164,10 +166,18 @@ export default function HomePage() {
       setSelectedDayNum(
         cal.status === 'active' ? cal.activeDayNumber : nextProfile.currentDay
       );
-      if (!hasSetNickname()) {
-        setShowNicknameModal(true);
-      }
-      setMounted(true);
+      void resolveDevSession().then((hasDev) => {
+        const mustLock = shouldShowCountdown({
+          hostname: window.location.hostname,
+          hasDevSession: hasDev,
+          launchIso: `${nextProfile.startDate}T00:00:00+08:00`,
+        });
+        setLockedToCountdown(mustLock);
+        if (!mustLock && !hasSetNickname()) {
+          setShowNicknameModal(true);
+        }
+        setMounted(true);
+      });
 
       // Auto-connect existing or anonymous Supabase session if configured
       if (isSupabaseConfigured) {
@@ -218,6 +228,10 @@ export default function HomePage() {
         Memuat program Calisthenics 28...
       </div>
     );
+  }
+
+  if (lockedToCountdown) {
+    return <CountdownPage targetIso={`${profile.startDate}T00:00:00+08:00`} />;
   }
 
   if (previewCountdown) {
