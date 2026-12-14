@@ -489,10 +489,12 @@ export default function HomePage() {
           <Flame className="h-7 w-7 text-red-500/80" />
         </div>
 
-        <div className="relative overflow-hidden flex items-center justify-between rounded-2xl border border-red-500/25 bg-slate-950/85 p-4">
-          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-sky-400/70 to-transparent" />
+        <div className="relative overflow-hidden flex items-center justify-between rounded-2xl border border-sky-500/30 bg-slate-950/85 p-4">
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-sky-400/80 to-transparent" />
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Protocol Sync</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-sky-400/90">
+              J.A.R.V.I.S. Sync
+            </p>
             <p className="text-xl font-black text-sky-400">
               {Math.round(profile.scalingFactor * 100)}%
             </p>
@@ -539,8 +541,11 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] text-slate-300">
-                <span>Mulai:</span>
+              <label
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/30 bg-slate-950 px-2.5 py-1 text-[11px] text-slate-300"
+                title="J.A.R.V.I.S. Calendar Sync"
+              >
+                <span className="text-sky-400 font-semibold">Mulai:</span>
                 <input
                   type="date"
                   value={profile.startDate}
@@ -548,14 +553,14 @@ export default function HomePage() {
                     e.target.value &&
                     updateProfile({ ...profile, startDate: e.target.value })
                   }
-                  className="bg-transparent font-bold text-sky-400 focus:outline-none"
+                  className="bg-transparent font-bold text-sky-300 focus:outline-none"
                 />
               </label>
 
               <button
                 onClick={handleExportICS}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
-                title="Unduh jadwal 28 hari ke Google / Apple Calendar"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/20"
+                title="J.A.R.V.I.S. • Unduh jadwal 28 hari ke Google / Apple Calendar"
               >
                 <Download className="h-3.5 w-3.5" />
                 Export .ics
@@ -563,7 +568,8 @@ export default function HomePage() {
 
               <button
                 onClick={() => setShowPlacementTest(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold text-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.15)] hover:bg-emerald-500/25"
+                title="Time Stone • Evaluasi Awal 2 Menit"
               >
                 <ClipboardCheck className="h-4 w-4" />
                 Tes 2 Menit (Cek Fase)
@@ -767,7 +773,7 @@ export default function HomePage() {
             ) : selectedDay.type === 'rest' ? (
               <button
                 onClick={handleCompleteRestDay}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 py-3.5 text-sm font-black uppercase tracking-wider text-slate-950 shadow-[0_0_20px_rgba(16,185,129,0.25)] hover:opacity-95 transition"
               >
                 <CheckCircle2 className="h-5 w-5" />
                 Tandai Rest Day Selesai (+50 XP)
