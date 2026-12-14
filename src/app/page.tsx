@@ -363,30 +363,35 @@ export default function HomePage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+    <div className="relative min-h-screen overflow-hidden">
+      {/* MCU Ambient Nebula Glow */}
+      <div className="pointer-events-none fixed -top-40 left-1/2 h-[420px] w-[580px] -translate-x-1/2 rounded-full bg-red-600/15 blur-[130px]" />
+      <div className="pointer-events-none fixed bottom-0 right-1/4 h-80 w-80 rounded-full bg-amber-500/10 blur-[120px]" />
+
+    <div className="relative z-10 mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
       {/* Top Navbar */}
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-800 bg-slate-900/80 px-6 py-4 backdrop-blur">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-red-500/30 bg-slate-950/90 px-6 py-4 shadow-[0_0_30px_rgba(220,38,38,0.12)] backdrop-blur">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-emerald-400 text-slate-950 shadow-lg">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-red-600 to-amber-500 text-white shadow-lg">
             <Dumbbell className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-lg font-black tracking-tight text-white">
+            <h1 className="text-lg font-black uppercase tracking-wider text-white">
               Calisthenics 28
             </h1>
-            <p className="text-xs text-slate-400">
-              Adaptive Workout • Timer • PvP Challenge
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-amber-400/90">
+              Initiative • Adaptive • PvP
             </p>
           </div>
         </div>
 
         {/* Navigation Tabs */}
-        <nav className="flex items-center gap-1.5 rounded-2xl bg-slate-950 p-1.5">
+        <nav className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/80 p-1.5">
           <button
             onClick={() => setTab('workout')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
               tab === 'workout'
-                ? 'bg-sky-500 text-slate-950'
+                ? 'bg-gradient-to-r from-red-600 to-amber-500 text-white shadow'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -395,9 +400,9 @@ export default function HomePage() {
           </button>
           <button
             onClick={() => setTab('pvp')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
               tab === 'pvp'
-                ? 'bg-sky-500 text-slate-950'
+                ? 'bg-gradient-to-r from-red-600 to-amber-500 text-white shadow'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -406,9 +411,9 @@ export default function HomePage() {
           </button>
           <button
             onClick={() => setTab('editor')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
               tab === 'editor'
-                ? 'bg-sky-500 text-slate-950'
+                ? 'bg-gradient-to-r from-red-600 to-amber-500 text-white shadow'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -417,7 +422,7 @@ export default function HomePage() {
           </button>
           <button
             onClick={() => setPreviewCountdown(true)}
-            className="inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/15 transition"
+            className="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-amber-400 hover:bg-amber-500/15 transition"
             title="Lihat desain Countdown Page untuk user biasa"
           >
             <Clock className="h-4 w-4" />
@@ -513,9 +518,9 @@ export default function HomePage() {
                 <button
                   key={prog.id}
                   onClick={() => handleSelectProgram(prog.id)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  className={`rounded-lg px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
                     activeProgram.id === prog.id
-                      ? 'bg-sky-500 text-slate-950'
+                      ? 'bg-gradient-to-r from-red-600 to-amber-500 text-white shadow'
                       : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
                   }`}
                 >
@@ -748,7 +753,7 @@ export default function HomePage() {
             ) : (
               <button
                 onClick={() => setPlayingDayNum(selectedDay.dayNumber)}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-400 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg hover:opacity-95 transition"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-600 via-amber-500 to-red-600 py-3.5 text-sm font-black uppercase tracking-wider text-white shadow-[0_0_24px_rgba(220,38,38,0.35)] hover:opacity-95 transition"
               >
                 <Play className="h-5 w-5 fill-current" />
                 Mulai Latihan Day {selectedDay.dayNumber}
@@ -799,6 +804,7 @@ export default function HomePage() {
           onClose={() => setShowPlacementTest(false)}
         />
       )}
+    </div>
     </div>
   );
 }

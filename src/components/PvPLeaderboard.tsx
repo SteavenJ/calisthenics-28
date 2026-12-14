@@ -98,8 +98,10 @@ export function PvPLeaderboard({
         <div className="flex items-center gap-2 rounded-xl bg-slate-950 p-1">
           <button
             onClick={() => setMode('invite')}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
-              mode === 'invite' ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-white'
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
+              mode === 'invite'
+                ? 'bg-gradient-to-r from-red-600 to-amber-500 text-white'
+                : 'text-slate-400 hover:text-white'
             }`}
           >
             <Swords className="h-4 w-4" />
@@ -107,8 +109,10 @@ export function PvPLeaderboard({
           </button>
           <button
             onClick={() => setMode('global')}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
-              mode === 'global' ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-white'
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
+              mode === 'global'
+                ? 'bg-gradient-to-r from-red-600 to-amber-500 text-white'
+                : 'text-slate-400 hover:text-white'
             }`}
           >
             <Globe className="h-4 w-4" />

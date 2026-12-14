@@ -178,9 +178,9 @@ export function ProgramEditor({
             <button
               key={p.id}
               onClick={() => handleLoadProgram(p)}
-              className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+              className={`rounded-lg px-3.5 py-2 text-xs font-bold uppercase tracking-wider transition ${
                 editing.id === p.id
-                  ? 'bg-sky-500 text-slate-950'
+                  ? 'bg-gradient-to-r from-red-600 to-amber-500 text-white'
                   : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
               }`}
             >

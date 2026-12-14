@@ -30,11 +30,11 @@ export function PlacementTestModal({ onApplyPhase, onClose }: PlacementTestModal
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg rounded-3xl border border-slate-800 bg-slate-900 text-slate-100 shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#05060a]/90 backdrop-blur-sm p-4">
+      <div className="w-full max-w-lg rounded-2xl border border-red-500/35 bg-slate-950 text-slate-100 shadow-[0_0_40px_rgba(220,38,38,0.2)] overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
           <div className="flex items-center gap-2">
-            <ClipboardCheck className="h-5 w-5 text-sky-400" />
+            <ClipboardCheck className="h-5 w-5 text-amber-400" />
             <div>
               <h2 className="text-base font-bold text-white">Tes Penempatan 2 Menit</h2>
               <p className="text-xs text-slate-400">

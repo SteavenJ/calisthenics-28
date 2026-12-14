@@ -178,15 +178,15 @@ export function WorkoutPlayer({ day, scalingFactor, onComplete, onClose }: Worko
   const progressPct = Math.round((completedSteps / Math.max(1, totalSteps)) * 100);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-sm p-4">
-      <div className="w-full max-w-xl rounded-3xl border border-slate-800 bg-slate-900 text-slate-100 shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#05060a]/90 backdrop-blur-sm p-4">
+      <div className="w-full max-w-xl rounded-2xl border border-red-500/35 bg-slate-950 text-slate-100 shadow-[0_0_40px_rgba(220,38,38,0.2)] overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-sky-400">
+            <p className="text-xs font-bold uppercase tracking-widest text-amber-400">
               {day.title}
             </p>
-            <h2 className="text-lg font-bold">
+            <h2 className="text-lg font-black uppercase tracking-wide">
               {isResting ? 'Waktu Istirahat' : exDef.name}
             </h2>
           </div>
@@ -202,7 +202,7 @@ export function WorkoutPlayer({ day, scalingFactor, onComplete, onClose }: Worko
         {/* Overall Progress Bar */}
         <div className="h-1.5 w-full bg-slate-800">
           <div
-            className="h-full bg-gradient-to-r from-sky-500 to-emerald-400 transition-all duration-300"
+            className="h-full bg-gradient-to-r from-red-600 via-amber-400 to-red-500 transition-all duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>
