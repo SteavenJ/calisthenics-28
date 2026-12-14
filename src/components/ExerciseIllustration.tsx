@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { getIllustrationConfig } from '@/data/illustrationMeta';
+import { compute2DPose, Pose2D, repTempo } from '@/lib/animationPose';
 import { ExerciseKey } from '@/types/workout';
 
 interface ExerciseIllustrationProps {
@@ -26,48 +27,33 @@ function makeJoint(radius: number, material: THREE.Material) {
 }
 
 /**
- * Clean cel-shaded 2D SVG character matching the reference illustration style:
- * bright studio background (#dcebf3 / #c8dde9), green t-shirt, navy shorts,
- * skin tone, dark hair, crisp outlines, realistic props, and motion arrows.
+ * 60fps articulated 2D cel-shaded human illustration:
+ * joints bend naturally via compute2DPose() + repTempo() with planted hands/feet.
  */
 function Human2DIllustration({ exerciseKey }: { exerciseKey: ExerciseKey }) {
   const { poseGroup } = getIllustrationConfig(exerciseKey);
+  const [pose, setPose] = useState<Pose2D>(() => compute2DPose(poseGroup, 0, 0));
+
+  useEffect(() => {
+    let rafId = 0;
+    const start = performance.now();
+
+    const tick = (now: number) => {
+      const elapsed = (now - start) / 1000;
+      const p = repTempo(elapsed);
+      setPose(compute2DPose(poseGroup, p, elapsed));
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [poseGroup]);
+
+  const { ankle, knee, hip, shoulder, elbow, wrist, head, backAnkle, backKnee, shadowRx } = pose;
+  const shadowCx = (ankle.x + shoulder.x) / 2;
 
   return (
     <div className="relative flex h-[230px] w-full items-center justify-center bg-[#dcebf3]">
-      <style jsx>{`
-        @keyframes bobVertical {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(14px); }
-        }
-        @keyframes pushupTilt {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          50% { transform: translateY(10px) rotate(3deg); }
-        }
-        @keyframes rowPull {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-12px); }
-        }
-        @keyframes climberKneeA {
-          0%, 100% { transform: translateX(0px); }
-          50% { transform: translateX(22px); }
-        }
-        @keyframes climberKneeB {
-          0%, 100% { transform: translateX(22px); }
-          50% { transform: translateX(0px); }
-        }
-        @keyframes arrowPulse {
-          0%, 100% { opacity: 0.65; transform: translateY(0px); }
-          50% { opacity: 1; transform: translateY(4px); }
-        }
-        .anim-bob { animation: bobVertical 2.2s ease-in-out infinite; }
-        .anim-push { transform-origin: 68px 168px; animation: pushupTilt 2.2s ease-in-out infinite; }
-        .anim-row { animation: rowPull 2.2s ease-in-out infinite; }
-        .anim-knee-a { animation: climberKneeA 1s ease-in-out infinite; }
-        .anim-knee-b { animation: climberKneeB 1s ease-in-out infinite; }
-        .anim-arrow { animation: arrowPulse 1.8s ease-in-out infinite; }
-      `}</style>
-
       <svg
         viewBox="0 0 360 220"
         className="h-full w-full max-w-[380px]"
@@ -78,256 +64,153 @@ function Human2DIllustration({ exerciseKey }: { exerciseKey: ExerciseKey }) {
         {/* Studio Wall & Floor */}
         <rect x="0" y="0" width="360" height="148" fill="#dcebf3" />
         <rect x="0" y="148" width="360" height="72" fill="#c8dde9" />
-        {/* Soft Ground Shadow */}
-        <ellipse cx="176" cy="182" rx="92" ry="16" fill="#9fb8c7" opacity="0.55" />
+        {/* Dynamic Ground Shadow */}
+        <ellipse cx={shadowCx} cy="182" rx={shadowRx} ry="14" fill="#9fb8c7" opacity="0.55" />
 
-        {/* PUSH-UPS / INCLINE / DECLINE / PLANCHE LEAN / PLANK */}
-        {(poseGroup === 'push_up' ||
-          poseGroup === 'incline_push_up' ||
-          poseGroup === 'decline_push_up' ||
-          poseGroup === 'planche_lean' ||
-          poseGroup === 'plank') && (
+        {/* Props */}
+        {poseGroup === 'incline_push_up' && (
           <g>
-            {/* Prop: Bench/Chair for Incline or Decline */}
-            {poseGroup === 'incline_push_up' && (
-              <g>
-                <rect x="232" y="122" width="66" height="12" rx="4" fill="#4f5661" stroke="#27323f" strokeWidth="2" />
-                <line x1="242" y1="134" x2="236" y2="180" stroke="#c89d72" strokeWidth="5" strokeLinecap="round" />
-                <line x1="288" y1="134" x2="294" y2="180" stroke="#c89d72" strokeWidth="5" strokeLinecap="round" />
-              </g>
-            )}
-            {poseGroup === 'decline_push_up' && (
-              <g>
-                <rect x="50" y="128" width="58" height="12" rx="4" fill="#4f5661" stroke="#27323f" strokeWidth="2" />
-                <line x1="60" y1="140" x2="54" y2="180" stroke="#c89d72" strokeWidth="5" strokeLinecap="round" />
-                <line x1="98" y1="140" x2="104" y2="180" stroke="#c89d72" strokeWidth="5" strokeLinecap="round" />
-              </g>
-            )}
+            <rect x="218" y="122" width="66" height="12" rx="4" fill="#4f5661" stroke="#27323f" strokeWidth="2" />
+            <line x1="228" y1="134" x2="222" y2="180" stroke="#c89d72" strokeWidth="5" strokeLinecap="round" />
+            <line x1="274" y1="134" x2="280" y2="180" stroke="#c89d72" strokeWidth="5" strokeLinecap="round" />
+          </g>
+        )}
+        {poseGroup === 'decline_push_up' && (
+          <g>
+            <rect x="52" y="128" width="58" height="12" rx="4" fill="#4f5661" stroke="#27323f" strokeWidth="2" />
+            <line x1="62" y1="140" x2="56" y2="180" stroke="#c89d72" strokeWidth="5" strokeLinecap="round" />
+            <line x1="100" y1="140" x2="106" y2="180" stroke="#c89d72" strokeWidth="5" strokeLinecap="round" />
+          </g>
+        )}
+        {poseGroup === 'box_squat' && (
+          <g>
+            <path d="M212 124 Q234 122 242 82" stroke="#4f5661" strokeWidth="10" strokeLinecap="round" />
+            <rect x="184" y="122" width="48" height="10" rx="4" fill="#4f5661" stroke="#27323f" strokeWidth="2" />
+            <line x1="192" y1="132" x2="184" y2="180" stroke="#c89d72" strokeWidth="4.5" strokeLinecap="round" />
+            <line x1="222" y1="132" x2="230" y2="180" stroke="#c89d72" strokeWidth="4.5" strokeLinecap="round" />
+          </g>
+        )}
+        {poseGroup === 'table_row' && (
+          <g>
+            <rect x="118" y="92" width="144" height="10" rx="4" fill="#4f5661" stroke="#27323f" strokeWidth="2" />
+            <line x1="130" y1="102" x2="130" y2="180" stroke="#c89d72" strokeWidth="6" strokeLinecap="round" />
+            <line x1="250" y1="102" x2="250" y2="180" stroke="#c89d72" strokeWidth="6" strokeLinecap="round" />
+          </g>
+        )}
+        {(poseGroup === 'pull_up' || poseGroup === 'front_lever') && (
+          <line x1="110" y1="36" x2="250" y2="36" stroke="#334155" strokeWidth="6" strokeLinecap="round" />
+        )}
+        {(poseGroup === 'wall_handstand' || poseGroup === 'handstand_push_up') && (
+          <rect x="228" y="20" width="14" height="160" rx="3" fill="#9fb8c7" opacity="0.55" />
+        )}
 
-            <g className={poseGroup === 'plank' || poseGroup === 'planche_lean' ? '' : 'anim-push'}>
-              {/* Sneakers & Legs */}
-              <path
-                d={poseGroup === 'decline_push_up' ? 'M76 126 L132 134' : 'M68 170 L130 148'}
-                stroke="#f5cba7"
-                strokeWidth="12"
-                strokeLinecap="round"
-              />
-              <path
-                d={poseGroup === 'decline_push_up' ? 'M76 126 L132 134' : 'M68 170 L130 148'}
-                stroke="#27323f"
-                strokeWidth="14"
-                strokeLinecap="round"
-                opacity="0.15"
-              />
-              {/* Navy Shorts */}
-              <path
-                d={
-                  poseGroup === 'incline_push_up'
-                    ? 'M118 144 L164 122'
-                    : poseGroup === 'decline_push_up'
-                    ? 'M122 132 L166 140'
-                    : 'M122 150 L168 138'
-                }
-                stroke="#2d4e85"
-                strokeWidth="22"
-                strokeLinecap="round"
-              />
-              {/* Green T-Shirt Torso */}
-              <path
-                d={
-                  poseGroup === 'incline_push_up'
-                    ? 'M158 124 L224 94'
-                    : poseGroup === 'decline_push_up'
-                    ? 'M162 138 L232 146'
-                    : 'M162 140 L232 126'
-                }
-                stroke="#59b259"
-                strokeWidth="25"
-                strokeLinecap="round"
-              />
-              {/* Arm */}
-              <path
-                d={
-                  poseGroup === 'plank'
-                    ? 'M228 130 L224 172 L248 172'
-                    : poseGroup === 'incline_push_up'
-                    ? 'M222 98 L244 122'
-                    : 'M228 130 L236 174'
-                }
-                stroke="#f5cba7"
-                strokeWidth="11"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {/* Head & Hair */}
-              <circle
-                cx={poseGroup === 'incline_push_up' ? 242 : 254}
-                cy={poseGroup === 'incline_push_up' ? 80 : poseGroup === 'decline_push_up' ? 140 : 118}
-                r="15"
-                fill="#f5cba7"
-                stroke="#27323f"
-                strokeWidth="2"
-              />
-              <path
-                d={
-                  poseGroup === 'incline_push_up'
-                    ? 'M230 76 Q242 62 256 74'
-                    : poseGroup === 'decline_push_up'
-                    ? 'M242 134 Q254 122 268 134'
-                    : 'M242 112 Q254 100 268 112'
-                }
-                stroke="#3b2f2f"
-                strokeWidth="7"
-                strokeLinecap="round"
-              />
-            </g>
-
-            {/* Motion Arrow */}
-            {poseGroup !== 'plank' && (
-              <g className="anim-arrow">
-                <line x1="296" y1="74" x2="296" y2="112" stroke="#27323f" strokeWidth="2.5" strokeLinecap="round" />
-                <path d="M290 80 L296 73 L302 80 M290 106 L296 113 L302 106" stroke="#27323f" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-              </g>
-            )}
+        {/* Back Leg (for Lunges & Mountain Climbers) */}
+        {backAnkle && backKnee && (
+          <g>
+            <path
+              d={`M ${hip.x} ${hip.y} L ${backKnee.x} ${backKnee.y} L ${backAnkle.x} ${backAnkle.y}`}
+              stroke="#27323f"
+              strokeWidth="15"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d={`M ${hip.x} ${hip.y} L ${backKnee.x} ${backKnee.y} L ${backAnkle.x} ${backAnkle.y}`}
+              stroke="#e5b892"
+              strokeWidth="11.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <ellipse cx={backAnkle.x} cy={backAnkle.y + 3} rx="12" ry="6" fill="#233d6b" stroke="#27323f" strokeWidth="2" />
           </g>
         )}
 
-        {/* SQUATS & BOX SQUATS & LUNGES */}
-        {(poseGroup === 'squat' || poseGroup === 'box_squat' || poseGroup === 'lunge') && (
-          <g>
-            {/* Chair prop for Box Squat */}
-            {poseGroup === 'box_squat' && (
-              <g>
-                <path d="M224 124 Q246 122 254 82" stroke="#4f5661" strokeWidth="10" strokeLinecap="round" />
-                <rect x="196" y="122" width="48" height="10" rx="4" fill="#4f5661" stroke="#27323f" strokeWidth="2" />
-                <line x1="204" y1="132" x2="196" y2="180" stroke="#c89d72" strokeWidth="4.5" strokeLinecap="round" />
-                <line x1="234" y1="132" x2="242" y2="180" stroke="#c89d72" strokeWidth="4.5" strokeLinecap="round" />
-              </g>
-            )}
+        {/* Primary Leg (Outline + Skin + Shorts + Sneaker) */}
+        <path
+          d={`M ${hip.x} ${hip.y} L ${knee.x} ${knee.y} L ${ankle.x} ${ankle.y}`}
+          stroke="#27323f"
+          strokeWidth="16"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d={`M ${hip.x} ${hip.y} L ${knee.x} ${knee.y} L ${ankle.x} ${ankle.y}`}
+          stroke="#f5cba7"
+          strokeWidth="12.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Shorts Thigh Segment */}
+        <path
+          d={`M ${hip.x} ${hip.y} L ${(hip.x + knee.x) / 2} ${(hip.y + knee.y) / 2}`}
+          stroke="#27323f"
+          strokeWidth="24"
+          strokeLinecap="round"
+        />
+        <path
+          d={`M ${hip.x} ${hip.y} L ${(hip.x + knee.x) / 2} ${(hip.y + knee.y) / 2}`}
+          stroke="#2d4e85"
+          strokeWidth="20"
+          strokeLinecap="round"
+        />
+        {/* Sneaker */}
+        <ellipse cx={ankle.x - 2} cy={ankle.y + 3} rx="13" ry="6.5" fill="#2d4e85" stroke="#27323f" strokeWidth="2" />
 
-            <g className="anim-bob">
-              {/* Legs */}
-              {poseGroup === 'lunge' ? (
-                <>
-                  <path d="M174 114 L212 126 L214 172" stroke="#f5cba7" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M174 114 L142 146 L124 172" stroke="#e5b892" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" />
-                </>
-              ) : (
-                <path d="M168 112 L134 134 L148 172" stroke="#f5cba7" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" />
-              )}
-              {/* Sneakers */}
-              <ellipse cx={poseGroup === 'lunge' ? 218 : 144} cy="176" rx="14" ry="7" fill="#2d4e85" stroke="#27323f" strokeWidth="2" />
-              {poseGroup === 'lunge' && (
-                <ellipse cx="122" cy="176" rx="14" ry="7" fill="#2d4e85" stroke="#27323f" strokeWidth="2" />
-              )}
-              {/* Navy Shorts */}
-              <path d="M166 108 L152 124" stroke="#2d4e85" strokeWidth="24" strokeLinecap="round" />
-              {/* Green T-Shirt */}
-              <path d="M168 106 L160 66" stroke="#59b259" strokeWidth="26" strokeLinecap="round" />
-              {/* Arm forward for balance */}
-              <path d="M160 72 L124 82" stroke="#f5cba7" strokeWidth="10" strokeLinecap="round" />
-              {/* Head & Hair */}
-              <circle cx="158" cy="46" r="15" fill="#f5cba7" stroke="#27323f" strokeWidth="2" />
-              <path d="M148 36 Q160 28 172 40" stroke="#3b2f2f" strokeWidth="7" strokeLinecap="round" />
-            </g>
+        {/* Torso (Outline + Green T-Shirt) */}
+        <path
+          d={`M ${hip.x} ${hip.y} L ${shoulder.x} ${shoulder.y}`}
+          stroke="#27323f"
+          strokeWidth="28"
+          strokeLinecap="round"
+        />
+        <path
+          d={`M ${hip.x} ${hip.y} L ${shoulder.x} ${shoulder.y}`}
+          stroke="#59b259"
+          strokeWidth="24"
+          strokeLinecap="round"
+        />
 
-            {/* Vertical Arrow */}
-            <g className="anim-arrow">
-              <line x1="252" y1="54" x2="252" y2="96" stroke="#27323f" strokeWidth="2.5" strokeLinecap="round" />
-              <path d="M246 60 L252 53 L258 60 M246 90 L252 97 L258 90" stroke="#27323f" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-            </g>
-          </g>
-        )}
+        {/* Head & Hair */}
+        <circle cx={head.x} cy={head.y} r="14.5" fill="#f5cba7" stroke="#27323f" strokeWidth="2" />
+        <path
+          d={`M ${head.x - 11} ${head.y - 6} Q ${head.x} ${head.y - 18} ${head.x + 12} ${head.y - 6}`}
+          stroke="#3b2f2f"
+          strokeWidth="6.5"
+          strokeLinecap="round"
+        />
 
-        {/* TABLE ROW / TOWEL ROW / PULL-UP / FRONT LEVER */}
-        {(poseGroup === 'table_row' ||
-          poseGroup === 'towel_row' ||
-          poseGroup === 'pull_up' ||
-          poseGroup === 'front_lever') && (
-          <g>
-            {/* Table or Pull-up Bar Prop */}
-            {poseGroup === 'table_row' ? (
-              <g>
-                <rect x="108" y="92" width="144" height="10" rx="4" fill="#4f5661" stroke="#27323f" strokeWidth="2" />
-                <line x1="120" y1="102" x2="120" y2="180" stroke="#c89d72" strokeWidth="6" strokeLinecap="round" />
-                <line x1="240" y1="102" x2="240" y2="180" stroke="#c89d72" strokeWidth="6" strokeLinecap="round" />
-              </g>
-            ) : (
-              <line x1="110" y1="36" x2="250" y2="36" stroke="#334155" strokeWidth="6" strokeLinecap="round" />
-            )}
-
-            <g className="anim-row">
-              {poseGroup === 'pull_up' ? (
-                <>
-                  <path d="M180 120 L180 166" stroke="#f5cba7" strokeWidth="13" strokeLinecap="round" />
-                  <path d="M180 116 L180 132" stroke="#2d4e85" strokeWidth="24" strokeLinecap="round" />
-                  <path d="M180 76 L180 114" stroke="#59b259" strokeWidth="26" strokeLinecap="round" />
-                  <path d="M164 78 L156 38 M196 78 L204 38" stroke="#f5cba7" strokeWidth="9" strokeLinecap="round" />
-                  <circle cx="180" cy="56" r="14" fill="#f5cba7" stroke="#27323f" strokeWidth="2" />
-                  <path d="M168 48 Q180 38 192 48" stroke="#3b2f2f" strokeWidth="6" strokeLinecap="round" />
-                </>
-              ) : (
-                <>
-                  <path d="M108 172 L152 152" stroke="#f5cba7" strokeWidth="12" strokeLinecap="round" />
-                  <path d="M148 152 L176 142" stroke="#2d4e85" strokeWidth="22" strokeLinecap="round" />
-                  <path d="M174 142 L222 126" stroke="#59b259" strokeWidth="24" strokeLinecap="round" />
-                  <path d="M214 128 L206 98" stroke="#f5cba7" strokeWidth="10" strokeLinecap="round" />
-                  <circle cx="238" cy="118" r="14" fill="#f5cba7" stroke="#27323f" strokeWidth="2" />
-                  <path d="M228 108 Q240 100 250 112" stroke="#3b2f2f" strokeWidth="6" strokeLinecap="round" />
-                </>
-              )}
-            </g>
-          </g>
-        )}
-
-        {/* MOUNTAIN CLIMBER / FROG STAND / WALL HANDSTAND / HANDSTAND PUSH-UP / TUCK L-SIT / TUCK PLANCHE */}
-        {(poseGroup === 'mountain_climber' ||
-          poseGroup === 'frog_stand' ||
-          poseGroup === 'wall_handstand' ||
-          poseGroup === 'handstand_push_up' ||
-          poseGroup === 'tuck_l_sit' ||
-          poseGroup === 'tuck_planche') && (
-          <g>
-            {poseGroup === 'wall_handstand' || poseGroup === 'handstand_push_up' ? (
-              <g className={poseGroup === 'handstand_push_up' ? 'anim-bob' : ''}>
-                <rect x="234" y="24" width="14" height="156" fill="#9fb8c7" opacity="0.5" />
-                <path d="M192 174 L192 132" stroke="#f5cba7" strokeWidth="11" strokeLinecap="round" />
-                <path d="M192 130 L192 92" stroke="#59b259" strokeWidth="24" strokeLinecap="round" />
-                <path d="M192 90 L192 72" stroke="#2d4e85" strokeWidth="22" strokeLinecap="round" />
-                <path d="M192 70 L196 34" stroke="#f5cba7" strokeWidth="12" strokeLinecap="round" />
-                <circle cx="192" cy="148" r="14" fill="#f5cba7" stroke="#27323f" strokeWidth="2" />
-              </g>
-            ) : poseGroup === 'tuck_l_sit' ? (
-              <g>
-                <path d="M164 134 L164 176" stroke="#f5cba7" strokeWidth="10" strokeLinecap="round" />
-                <path d="M164 136 L196 122 L210 144" stroke="#f5cba7" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
-                <path d="M164 134 L182 130" stroke="#2d4e85" strokeWidth="22" strokeLinecap="round" />
-                <path d="M164 132 L158 94" stroke="#59b259" strokeWidth="24" strokeLinecap="round" />
-                <circle cx="158" cy="74" r="14" fill="#f5cba7" stroke="#27323f" strokeWidth="2" />
-                <path d="M148 64 Q160 56 170 66" stroke="#3b2f2f" strokeWidth="6" strokeLinecap="round" />
-              </g>
-            ) : (
-              <g>
-                {/* High plank / tuck base */}
-                <path d="M222 126 L230 174" stroke="#f5cba7" strokeWidth="10" strokeLinecap="round" />
-                <path d="M158 138 L224 122" stroke="#59b259" strokeWidth="24" strokeLinecap="round" />
-                <path d="M128 146 L160 138" stroke="#2d4e85" strokeWidth="22" strokeLinecap="round" />
-                <path d="M128 146 L166 146 L144 172" stroke="#f5cba7" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" className="anim-knee-a" />
-                <path d="M128 146 L86 172" stroke="#e5b892" strokeWidth="11" strokeLinecap="round" className="anim-knee-b" />
-                <circle cx="242" cy="112" r="14" fill="#f5cba7" stroke="#27323f" strokeWidth="2" />
-                <path d="M232 104 Q244 94 256 106" stroke="#3b2f2f" strokeWidth="6" strokeLinecap="round" />
-              </g>
-            )}
-          </g>
-        )}
+        {/* Articulated Arm (Shoulder -> Elbow -> Wrist) */}
+        <path
+          d={`M ${shoulder.x} ${shoulder.y} L ${elbow.x} ${elbow.y} L ${wrist.x} ${wrist.y}`}
+          stroke="#27323f"
+          strokeWidth="13.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d={`M ${shoulder.x} ${shoulder.y} L ${elbow.x} ${elbow.y} L ${wrist.x} ${wrist.y}`}
+          stroke="#f5cba7"
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* T-Shirt Sleeve */}
+        <path
+          d={`M ${shoulder.x} ${shoulder.y} L ${(shoulder.x + elbow.x) / 2} ${(shoulder.y + elbow.y) / 2}`}
+          stroke="#59b259"
+          strokeWidth="13"
+          strokeLinecap="round"
+        />
+        {/* Hand Anchor */}
+        <circle cx={wrist.x} cy={wrist.y} r="4.5" fill="#f5cba7" stroke="#27323f" strokeWidth="1.5" />
       </svg>
     </div>
   );
 }
 
 /**
- * 3D Three.js character styled with the same clean human palette
- * (bright #dcebf3 studio, green t-shirt, navy shorts, skin tone, hair).
+ * 3D Three.js character with natural calisthenics repTempo() timing
+ * and clean cel-shaded palette matching the 2D guide.
  */
 function Human3DIllustration({ exerciseKey }: { exerciseKey: ExerciseKey }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -369,7 +252,6 @@ function Human3DIllustration({ exerciseKey }: { exerciseKey: ExerciseKey }) {
     controls.target.set(0, 0.55, 0);
     controls.update();
 
-    // Bright Studio Lighting
     const ambient = new THREE.AmbientLight(0xffffff, 1.15);
     scene.add(ambient);
 
@@ -383,7 +265,6 @@ function Human3DIllustration({ exerciseKey }: { exerciseKey: ExerciseKey }) {
     fillLight.position.set(-3, 2, -2);
     scene.add(fillLight);
 
-    // Clean Studio Floor
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(2.6, 48),
       new THREE.MeshStandardMaterial({ color: 0xc8dde9, roughness: 0.9, metalness: 0.0 })
@@ -392,7 +273,6 @@ function Human3DIllustration({ exerciseKey }: { exerciseKey: ExerciseKey }) {
     floor.receiveShadow = true;
     scene.add(floor);
 
-    // Human Character Materials (matching reference image)
     const shirtMat = new THREE.MeshStandardMaterial({ color: 0x59b259, roughness: 0.7 });
     const shortsMat = new THREE.MeshStandardMaterial({ color: 0x2d4e85, roughness: 0.7 });
     const skinMat = new THREE.MeshStandardMaterial({ color: 0xf5cba7, roughness: 0.65 });
@@ -400,7 +280,6 @@ function Human3DIllustration({ exerciseKey }: { exerciseKey: ExerciseKey }) {
     const shoeMat = new THREE.MeshStandardMaterial({ color: 0x2d4e85, roughness: 0.6 });
     const propMat = new THREE.MeshStandardMaterial({ color: 0x4f5661, roughness: 0.65 });
 
-    // Props
     if (
       exerciseKey === 'incline_push_ups' ||
       exerciseKey === 'decline_push_ups' ||
@@ -512,7 +391,7 @@ function Human3DIllustration({ exerciseKey }: { exerciseKey: ExerciseKey }) {
     const animate = () => {
       frameId = requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
-      const wave = (Math.sin(t * 2.4) + 1) / 2;
+      const wave = repTempo(t);
 
       root.position.set(0, 0, 0);
       pelvis.position.set(0, 0.72, 0);
@@ -697,13 +576,11 @@ export function ExerciseIllustration({ exerciseKey, className = '' }: ExerciseIl
     <div
       className={`relative overflow-hidden rounded-2xl border border-slate-700/80 bg-[#dcebf3] shadow-inner ${className}`}
     >
-      {/* Top Left Motion Label */}
       <div className="pointer-events-none absolute left-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-slate-900/80 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur">
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
         {viewMode === '3d' ? '3D • Geser 360°' : motionLabel}
       </div>
 
-      {/* Top Right 2D / 3D Toggle */}
       <div className="absolute right-3 top-3 z-20 flex items-center gap-1 rounded-full bg-slate-900/85 p-0.5 backdrop-blur">
         <button
           type="button"
