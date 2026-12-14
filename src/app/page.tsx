@@ -757,8 +757,8 @@ export default function HomePage() {
               >
                 <CheckCircle2 className="h-4 w-4" />
                 {getDayStatus(selectedDay.dayNumber) === 'missed'
-                  ? `Day ${selectedDay.dayNumber} Terskip / Terlewat (Terkunci)`
-                  : `Day ${selectedDay.dayNumber} Sudah Selesai (Tidak Dapat Diulang)`}
+                  ? `Day ${selectedDay.dayNumber} Terskip / Terlewat`
+                  : `Day ${selectedDay.dayNumber} Sudah Selesai`}
               </div>
             ) : selectedDay.type === 'rest' ? (
               <button
