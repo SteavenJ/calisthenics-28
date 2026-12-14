@@ -3,6 +3,7 @@ import {
   calculateSessionXP,
   computeNextScalingFactor,
   getAdjustedTarget,
+  isDayLocked,
 } from '@/lib/adaptive';
 import { ProgramExercise } from '@/types/workout';
 
@@ -54,5 +55,37 @@ describe('Adaptive Engine (Opsi B)', () => {
   it('calculates fair PvP XP with streak and test day bonus', () => {
     expect(calculateSessionXP(1.0, 3, false)).toBe(130);
     expect(calculateSessionXP(1.0, 5, true, 20)).toBe(210);
+  });
+
+  it('locks a day once it has been completed, partial, or missed (no repeats)', () => {
+    const logs = [
+      {
+        id: 'l1',
+        programId: 'fase-00',
+        dayNumber: 1,
+        completedAt: '2027-01-01T10:00:00Z',
+        completionRatio: 1,
+        scalingUsed: 1,
+        xpEarned: 110,
+        results: [],
+        status: 'completed' as const,
+      },
+      {
+        id: 'l2',
+        programId: 'fase-00',
+        dayNumber: 3,
+        completedAt: '2027-01-03T10:00:00Z',
+        completionRatio: 0,
+        scalingUsed: 1,
+        xpEarned: 0,
+        results: [],
+        status: 'missed' as const,
+      },
+    ];
+
+    expect(isDayLocked(logs, 'fase-00', 1)).toBe(true);
+    expect(isDayLocked(logs, 'fase-00', 3)).toBe(true);
+    expect(isDayLocked(logs, 'fase-00', 2)).toBe(false);
+    expect(isDayLocked(logs, 'fase-01', 1)).toBe(false);
   });
 });

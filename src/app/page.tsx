@@ -25,6 +25,7 @@ import {
   calculateSessionXP,
   computeNextScalingFactor,
   getAdjustedTarget,
+  isDayLocked,
 } from '@/lib/adaptive';
 import {
   detectMissedDays,
@@ -192,7 +193,10 @@ export default function HomePage() {
     completionRatio: number,
     maxTestResult?: number
   ) => {
-    if (!playingDay) return;
+    if (!playingDay || isDayLocked(logs, activeProgram.id, playingDay.dayNumber)) {
+      setPlayingDayNum(null);
+      return;
+    }
     const isTest = playingDay.type === 'test';
     const nextStreak = profile.streak + 1;
     const xpEarned = calculateSessionXP(
@@ -249,6 +253,7 @@ export default function HomePage() {
   };
 
   const handleCompleteRestDay = () => {
+    if (isDayLocked(logs, activeProgram.id, selectedDay.dayNumber)) return;
     const nextStreak = profile.streak + 1;
     const xpEarned = 50;
     const newLog: WorkoutLog = {
@@ -742,10 +747,23 @@ export default function HomePage() {
               )}
             </div>
 
-            {selectedDay.type === 'rest' ? (
+            {isDayLocked(logs, activeProgram.id, selectedDay.dayNumber) ? (
+              <div
+                className={`flex w-full items-center justify-center gap-2 rounded-xl border py-3.5 text-xs font-extrabold uppercase tracking-wider ${
+                  getDayStatus(selectedDay.dayNumber) === 'missed'
+                    ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
+                    : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                }`}
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                {getDayStatus(selectedDay.dayNumber) === 'missed'
+                  ? `Day ${selectedDay.dayNumber} Terskip / Terlewat (Terkunci)`
+                  : `Day ${selectedDay.dayNumber} Sudah Selesai (Tidak Dapat Diulang)`}
+              </div>
+            ) : selectedDay.type === 'rest' ? (
               <button
                 onClick={handleCompleteRestDay}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-3.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition"
               >
                 <CheckCircle2 className="h-5 w-5" />
                 Tandai Rest Day Selesai (+50 XP)

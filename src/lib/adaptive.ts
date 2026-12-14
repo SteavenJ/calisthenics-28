@@ -1,4 +1,18 @@
-import { ProgramExercise } from '@/types/workout';
+import { ProgramExercise, WorkoutLog } from '@/types/workout';
+
+/**
+ * Returns true if the given day in a program has already been logged
+ * (completed, partial, or missed) so it cannot be repeated.
+ */
+export function isDayLocked(
+  logs: WorkoutLog[],
+  programId: string,
+  dayNumber: number
+): boolean {
+  return logs.some(
+    (l) => l.programId === programId && l.dayNumber === dayNumber
+  );
+}
 
 const MIN_SCALING = 0.7;
 const MAX_SCALING = 1.0;
