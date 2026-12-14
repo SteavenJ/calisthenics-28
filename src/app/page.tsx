@@ -39,6 +39,7 @@ import {
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import {
   createCloudRoom,
+  ensureCloudSession,
   fetchCloudLogs,
   fetchCloudProfile,
   fetchGlobalLeaderboard,
@@ -161,23 +162,24 @@ export default function HomePage() {
       );
       setMounted(true);
 
-      // Check existing Supabase session if configured
-      const sb = getSupabaseClient();
-      if (sb) {
-        void sb.auth.getSession().then(async ({ data }) => {
-          const user = data.session?.user;
-          if (user) {
-            setCloudUser({ id: user.id, email: user.email || 'User' });
+      // Auto-connect existing or anonymous Supabase session if configured
+      if (isSupabaseConfigured) {
+        void ensureCloudSession().then(async (sessionUser) => {
+          if (sessionUser) {
+            setCloudUser({ id: sessionUser.id, email: sessionUser.email });
             const [cProf, cLogs, cBoard] = await Promise.all([
-              fetchCloudProfile(user.id),
-              fetchCloudLogs(user.id),
+              fetchCloudProfile(sessionUser.id),
+              fetchCloudLogs(sessionUser.id),
               fetchGlobalLeaderboard(),
             ]);
             if (cProf) {
               setProfile(cProf);
               saveProfile(cProf);
             } else {
-              await upsertCloudProfile(user.id, { ...nextProfile, id: user.id });
+              await upsertCloudProfile(sessionUser.id, {
+                ...nextProfile,
+                id: sessionUser.id,
+              });
             }
             if (cLogs.length > 0) {
               setLogs(cLogs);

@@ -90,6 +90,33 @@ export function fromDbLog(row: DbWorkoutLogRow): WorkoutLog {
   };
 }
 
+export async function ensureCloudSession(): Promise<{
+  id: string;
+  email: string;
+  isAnonymous: boolean;
+} | null> {
+  const sb = getSupabaseClient();
+  if (!sb) return null;
+
+  const { data } = await sb.auth.getSession();
+  if (data.session?.user) {
+    const u = data.session.user;
+    return {
+      id: u.id,
+      email: u.email || 'Anonim',
+      isAnonymous: Boolean(u.is_anonymous),
+    };
+  }
+
+  const { data: anonData, error } = await sb.auth.signInAnonymously();
+  if (error || !anonData.user) return null;
+  return {
+    id: anonData.user.id,
+    email: 'Anonim',
+    isAnonymous: true,
+  };
+}
+
 export async function fetchCloudProfile(userId: string): Promise<UserProfile | null> {
   const sb = getSupabaseClient();
   if (!sb) return null;
