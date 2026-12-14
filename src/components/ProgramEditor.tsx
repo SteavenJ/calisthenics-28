@@ -383,10 +383,10 @@ export function ProgramEditor({
               )}
               <button
                 onClick={handleSaveAll}
-                className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-sky-400"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-red-600 to-amber-500 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow hover:opacity-95"
               >
                 <Save className="h-4 w-4" />
-                Simpan Program
+                Simpan Protokol
               </button>
             </div>
           </div>

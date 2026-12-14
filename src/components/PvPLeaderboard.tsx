@@ -162,10 +162,10 @@ export function PvPLeaderboard({
             </div>
 
             {activeRoom && (
-              <div className="flex items-center justify-between rounded-xl border border-slate-700 bg-slate-950 px-4 py-3">
+              <div className="flex items-center justify-between rounded-xl border border-red-500/30 bg-slate-950 px-4 py-3">
                 <div>
-                  <p className="text-[11px] text-slate-400">Bagikan Invite Code ke Teman</p>
-                  <p className="text-xl font-black tracking-widest text-sky-400">
+                  <p className="text-[11px] uppercase tracking-wider text-slate-400">Bagikan Invite Code ke Squad</p>
+                  <p className="text-xl font-black tracking-widest text-amber-400">
                     {activeRoom.code}
                   </p>
                 </div>
@@ -277,8 +277,8 @@ export function PvPLeaderboard({
                   <p className="text-[11px] text-slate-400">Streak</p>
                 </div>
                 <div className="text-right min-w-[72px]">
-                  <p className="text-base font-black text-sky-400">{entry.xp} XP</p>
-                  <p className="text-[11px] text-slate-400">Total Poin</p>
+                  <p className="text-base font-black text-amber-400">{entry.xp} XP</p>
+                  <p className="text-[11px] text-slate-400">Power Score</p>
                 </div>
               </div>
             </div>

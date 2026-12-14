@@ -211,8 +211,8 @@ export function WorkoutPlayer({ day, scalingFactor, onComplete, onClose }: Worko
         <div className="p-6 space-y-5">
           {isResting ? (
             <div className="flex flex-col items-center justify-center py-8 text-center space-y-4">
-              <div className="flex h-36 w-36 items-center justify-center rounded-full border-4 border-sky-500/40 bg-sky-500/10">
-                <span className="text-4xl font-extrabold tabular-nums text-sky-400">
+              <div className="flex h-36 w-36 items-center justify-center rounded-full border-4 border-amber-400/50 bg-red-500/10 shadow-[0_0_30px_rgba(220,38,38,0.2)]">
+                <span className="text-4xl font-extrabold tabular-nums text-amber-400">
                   {restRemaining}s
                 </span>
               </div>
@@ -228,7 +228,7 @@ export function WorkoutPlayer({ day, scalingFactor, onComplete, onClose }: Worko
                 </button>
                 <button
                   onClick={() => setIsResting(false)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-sky-400"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-red-600 to-amber-500 px-5 py-2 text-sm font-bold uppercase tracking-wider text-white hover:opacity-95"
                 >
                   <SkipForward className="h-4 w-4" />
                   Lanjut Sekarang
@@ -352,12 +352,12 @@ export function WorkoutPlayer({ day, scalingFactor, onComplete, onClose }: Worko
 
                   <button
                     onClick={() => handleCompleteSet(repInput)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-600 via-amber-500 to-red-600 py-3 text-sm font-black uppercase tracking-wider text-white shadow-[0_0_24px_rgba(220,38,38,0.3)] hover:opacity-95 transition"
                   >
                     <CheckCircle2 className="h-5 w-5" />
                     {setIndex + 1 < currentEx.sets || exIndex + 1 < day.exercises.length
                       ? 'Simpan & Lanjut'
-                      : 'Selesaikan Latihan'}
+                      : 'Selesaikan Misi'}
                     <ChevronRight className="h-4 w-4" />
                   </button>
                 </div>

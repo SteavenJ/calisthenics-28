@@ -385,7 +385,7 @@ export default function HomePage() {
               Calisthenics 28
             </h1>
             <p className="text-[11px] font-semibold uppercase tracking-widest text-amber-400/90">
-              Initiative • Adaptive • PvP
+              Stark Protocol • Phase 00–04
             </p>
           </div>
         </div>
@@ -401,7 +401,7 @@ export default function HomePage() {
             }`}
           >
             <Calendar className="h-4 w-4" />
-            Latihan
+            Misi Latihan
           </button>
           <button
             onClick={() => setTab('pvp')}
@@ -412,7 +412,7 @@ export default function HomePage() {
             }`}
           >
             <Swords className="h-4 w-4" />
-            PvP Leaderboard
+            Arena PvP
           </button>
           <button
             onClick={() => setTab('editor')}
@@ -423,7 +423,7 @@ export default function HomePage() {
             }`}
           >
             <Sliders className="h-4 w-4" />
-            Program Editor
+            Mission Editor
           </button>
           <button
             onClick={() => setPreviewCountdown(true)}
@@ -436,11 +436,12 @@ export default function HomePage() {
         </nav>
       </header>
 
-      {/* Stats Strip */}
+      {/* Stats Strip (MCU HUD Cards) */}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+        <div className="relative overflow-hidden flex items-center justify-between rounded-2xl border border-red-500/25 bg-slate-950/85 p-4">
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-red-500/70 to-transparent" />
           <div>
-            <p className="text-xs text-slate-400">Profil Atlet</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Operative</p>
             {editingName ? (
               <input
                 autoFocus
@@ -451,49 +452,52 @@ export default function HomePage() {
                 }
                 onBlur={() => setEditingName(false)}
                 onKeyDown={(e) => e.key === 'Enter' && setEditingName(false)}
-                className="mt-1 w-32 rounded-lg border border-sky-500 bg-slate-950 px-2 py-0.5 text-sm font-bold text-white"
+                className="mt-1 w-32 rounded-lg border border-amber-400 bg-slate-950 px-2 py-0.5 text-sm font-bold text-white"
               />
             ) : (
               <button
                 onClick={() => setEditingName(true)}
-                className="mt-0.5 inline-flex items-center gap-1.5 text-base font-extrabold text-white hover:text-sky-400"
+                className="mt-0.5 inline-flex items-center gap-1.5 text-base font-extrabold text-white hover:text-amber-400"
               >
                 {profile.displayName}
                 <Edit3 className="h-3.5 w-3.5 text-slate-500" />
               </button>
             )}
           </div>
-          <span className="rounded-xl bg-sky-500/15 px-2.5 py-1 text-xs font-bold text-sky-400">
-            Day {profile.currentDay}/{activeProgram.durationDays}
+          <span className="rounded-lg border border-red-500/30 bg-red-500/15 px-2.5 py-1 text-xs font-extrabold text-amber-300">
+            Misi {profile.currentDay}/{activeProgram.durationDays}
           </span>
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+        <div className="relative overflow-hidden flex items-center justify-between rounded-2xl border border-red-500/25 bg-slate-950/85 p-4">
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-amber-400/80 to-transparent" />
           <div>
-            <p className="text-xs text-slate-400">Total Poin PvP</p>
-            <p className="text-xl font-black text-sky-400">{profile.xp} XP</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Power Score</p>
+            <p className="text-xl font-black text-amber-400">{profile.xp} XP</p>
           </div>
-          <Zap className="h-7 w-7 text-sky-400/80" />
+          <Zap className="h-7 w-7 text-amber-400/80" />
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+        <div className="relative overflow-hidden flex items-center justify-between rounded-2xl border border-red-500/25 bg-slate-950/85 p-4">
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-red-500/70 to-transparent" />
           <div>
-            <p className="text-xs text-slate-400">Streak Aktif</p>
-            <p className="text-xl font-black text-orange-400">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Combat Streak</p>
+            <p className="text-xl font-black text-red-400">
               {profile.streak} Hari
             </p>
           </div>
-          <Flame className="h-7 w-7 text-orange-400/80" />
+          <Flame className="h-7 w-7 text-red-500/80" />
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+        <div className="relative overflow-hidden flex items-center justify-between rounded-2xl border border-red-500/25 bg-slate-950/85 p-4">
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-sky-400/70 to-transparent" />
           <div>
-            <p className="text-xs text-slate-400">Target Adaptif (Opsi B)</p>
-            <p className="text-xl font-black text-emerald-400">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Protocol Sync</p>
+            <p className="text-xl font-black text-sky-400">
               {Math.round(profile.scalingFactor * 100)}%
             </p>
           </div>
-          <Activity className="h-7 w-7 text-emerald-400/80" />
+          <Activity className="h-7 w-7 text-sky-400/80" />
         </div>
       </section>
 
@@ -611,14 +615,14 @@ export default function HomePage() {
                   <button
                     key={d.dayNumber}
                     onClick={() => setSelectedDayNum(d.dayNumber)}
-                    className={`relative flex flex-col items-start justify-between rounded-2xl border p-2.5 text-left transition min-h-[84px] ${
+                    className={`relative flex flex-col items-start justify-between rounded-xl border p-2.5 text-left transition min-h-[84px] ${
                       isSelected
-                        ? 'border-sky-400 bg-sky-500/15 ring-2 ring-sky-500/40'
+                        ? 'border-amber-400 bg-red-500/15 ring-2 ring-red-500/40'
                         : d.type === 'rest'
-                        ? 'border-slate-800 bg-slate-950/70 text-slate-400 hover:border-slate-700'
+                        ? 'border-slate-800/80 bg-slate-950/70 text-slate-400 hover:border-slate-700'
                         : d.type === 'test'
                         ? 'border-amber-500/40 bg-amber-500/10 hover:border-amber-400'
-                        : 'border-slate-800 bg-slate-800/40 hover:border-slate-700'
+                        : 'border-slate-800 bg-slate-900/60 hover:border-red-500/40'
                     }`}
                   >
                     <div className="flex w-full items-center justify-between">
@@ -648,7 +652,7 @@ export default function HomePage() {
                     </span>
 
                     {isCurrent && (
-                      <span className="mt-1 rounded bg-sky-500 px-1.5 py-0.5 text-[9px] font-black text-slate-950">
+                      <span className="mt-1 rounded bg-gradient-to-r from-red-600 to-amber-500 px-1.5 py-0.5 text-[9px] font-black text-white">
                         AKTIF
                       </span>
                     )}
@@ -662,7 +666,7 @@ export default function HomePage() {
           <div className="lg:col-span-5 flex flex-col justify-between space-y-5 rounded-3xl border border-slate-800 bg-slate-900/70 p-6">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="rounded-full bg-sky-500/15 px-3 py-1 text-xs font-bold text-sky-400">
+                <span className="rounded-lg border border-red-500/30 bg-red-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-300">
                   Day {selectedDay.dayNumber} • {selectedDayDate.weekday}, {selectedDayDate.shortDate}
                 </span>
                 <div className="flex items-center gap-2">
@@ -727,7 +731,7 @@ export default function HomePage() {
                             </span>
                           ) : (
                             <>
-                              <p className="text-sm font-extrabold text-sky-400">
+                              <p className="text-sm font-extrabold text-amber-400">
                                 {isTimed
                                   ? `${adjusted} detik`
                                   : `${ex.sets} × ${adjusted}${ex.perSide ? ' / sisi' : ''}`}
