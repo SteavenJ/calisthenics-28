@@ -6,7 +6,7 @@ const KEYS = {
   PROFILE: 'cal28_profile_v1',
   PROGRAMS: 'cal28_programs_v2',
   LOGS: 'cal28_logs_v1',
-  ROOMS: 'cal28_pvp_rooms_v1',
+  ROOMS: 'cal28_pvp_rooms_v2',
 };
 
 export const DEFAULT_PROFILE: UserProfile = {
@@ -22,41 +22,7 @@ export const DEFAULT_PROFILE: UserProfile = {
   bestMaxPushUps: 0,
 };
 
-export const SEED_GLOBAL_PLAYERS: LeaderboardEntry[] = [
-  {
-    userId: 'seed-vonny',
-    displayName: 'Vonny Ivanka',
-    avatarColor: '#ec4899',
-    xp: 640,
-    streak: 5,
-    currentDay: 6,
-    completionRate: 96,
-    bestMaxPushUps: 18,
-    lastActiveAt: '2026-12-11T08:30:00Z',
-  },
-  {
-    userId: 'seed-budi',
-    displayName: 'Budi Santoso',
-    avatarColor: '#10b981',
-    xp: 920,
-    streak: 8,
-    currentDay: 10,
-    completionRate: 92,
-    bestMaxPushUps: 24,
-    lastActiveAt: '2026-12-11T07:15:00Z',
-  },
-  {
-    userId: 'seed-andi',
-    displayName: 'Andi Wijaya',
-    avatarColor: '#f59e0b',
-    xp: 410,
-    streak: 3,
-    currentDay: 4,
-    completionRate: 85,
-    bestMaxPushUps: 12,
-    lastActiveAt: '2026-12-10T19:40:00Z',
-  },
-];
+export const SEED_GLOBAL_PLAYERS: LeaderboardEntry[] = [];
 
 export const DEFAULT_ROOMS: PvPRoom[] = [
   {
@@ -65,7 +31,7 @@ export const DEFAULT_ROOMS: PvPRoom[] = [
     name: '28-Day Squad',
     programId: CALISTHENICS_28_PROGRAM.id,
     createdBy: 'local-user-1',
-    members: [SEED_GLOBAL_PLAYERS[0], SEED_GLOBAL_PLAYERS[2]],
+    members: [],
   },
 ];
 
