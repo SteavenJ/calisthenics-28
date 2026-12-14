@@ -1,69 +1,593 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import React, { useEffect, useState } from 'react';
+import {
+  Activity,
+  Award,
+  Calendar,
+  CheckCircle2,
+  Dumbbell,
+  Edit3,
+  Flame,
+  Play,
+  Sliders,
+  Sparkles,
+  Swords,
+  Trophy,
+  Zap,
+} from 'lucide-react';
+import { EXERCISE_CATALOG } from '@/data/calisthenics28';
+import {
+  calculateSessionXP,
+  computeNextScalingFactor,
+  getAdjustedTarget,
+} from '@/lib/adaptive';
+import {
+  DEFAULT_PROFILE,
+  DEFAULT_ROOMS,
+  loadLogs,
+  loadProfile,
+  loadPrograms,
+  loadRooms,
+  saveLogs,
+  saveProfile,
+  savePrograms,
+  saveRooms,
+  SEED_GLOBAL_PLAYERS,
+} from '@/lib/storage';
+import { ProgramEditor } from '@/components/ProgramEditor';
+import { PvPLeaderboard } from '@/components/PvPLeaderboard';
+import { WorkoutPlayer } from '@/components/WorkoutPlayer';
+import {
+  PvPRoom,
+  SetResult,
+  UserProfile,
+  WorkoutLog,
+  WorkoutProgram,
+} from '@/types/workout';
+
+type TabKey = 'workout' | 'pvp' | 'editor';
+
+export default function HomePage() {
+  const [mounted, setMounted] = useState(false);
+  const [tab, setTab] = useState<TabKey>('workout');
+
+  const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
+  const [programs, setPrograms] = useState<WorkoutProgram[]>([]);
+  const [logs, setLogs] = useState<WorkoutLog[]>([]);
+  const [rooms, setRooms] = useState<PvPRoom[]>(DEFAULT_ROOMS);
+
+  const [selectedDayNum, setSelectedDayNum] = useState<number>(1);
+  const [playingDayNum, setPlayingDayNum] = useState<number | null>(null);
+  const [adaptiveFeedback, setAdaptiveFeedback] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState(false);
+
+  useEffect(() => {
+    const p = loadProfile();
+    const progs = loadPrograms();
+    const l = loadLogs();
+    const r = loadRooms();
+    setProfile(p);
+    setPrograms(progs);
+    setLogs(l);
+    setRooms(r);
+    setSelectedDayNum(p.currentDay);
+    setMounted(true);
+  }, []);
+
+  if (!mounted || programs.length === 0) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">
+        Memuat program Calisthenics 28...
+      </div>
+    );
+  }
+
+  const activeProgram =
+    programs.find((p) => p.id === profile.activeProgramId) ?? programs[0];
+  const selectedDay =
+    activeProgram.days.find((d) => d.dayNumber === selectedDayNum) ??
+    activeProgram.days[0];
+  const playingDay =
+    playingDayNum !== null
+      ? activeProgram.days.find((d) => d.dayNumber === playingDayNum) ?? null
+      : null;
+
+  const updateProfile = (next: UserProfile) => {
+    setProfile(next);
+    saveProfile(next);
+  };
+
+  const handleCompleteWorkout = (
+    results: SetResult[],
+    completionRatio: number,
+    maxTestResult?: number
+  ) => {
+    if (!playingDay) return;
+    const isTest = playingDay.type === 'test';
+    const nextStreak = profile.streak + 1;
+    const xpEarned = calculateSessionXP(
+      completionRatio,
+      nextStreak,
+      isTest,
+      maxTestResult
+    );
+
+    const { nextScaling, reason } = computeNextScalingFactor(
+      profile.scalingFactor,
+      completionRatio,
+      false
+    );
+
+    const newLog: WorkoutLog = {
+      id: `log-${Date.now()}`,
+      programId: activeProgram.id,
+      dayNumber: playingDay.dayNumber,
+      completedAt: new Date().toISOString(),
+      completionRatio,
+      scalingUsed: profile.scalingFactor,
+      xpEarned,
+      maxTestResult,
+      results,
+      status: completionRatio >= 0.8 ? 'completed' : 'partial',
+    };
+
+    const nextLogs = [newLog, ...logs];
+    setLogs(nextLogs);
+    saveLogs(nextLogs);
+
+    const nextDay = Math.min(
+      activeProgram.durationDays,
+      Math.max(profile.currentDay, playingDay.dayNumber + 1)
+    );
+
+    updateProfile({
+      ...profile,
+      xp: profile.xp + xpEarned,
+      streak: nextStreak,
+      scalingFactor: nextScaling,
+      currentDay: nextDay,
+      bestMaxPushUps: maxTestResult
+        ? Math.max(profile.bestMaxPushUps, maxTestResult)
+        : profile.bestMaxPushUps,
+    });
+
+    setAdaptiveFeedback(
+      `+${xpEarned} XP diraih! ${reason}`
+    );
+    setPlayingDayNum(null);
+    setSelectedDayNum(nextDay);
+  };
+
+  const handleCompleteRestDay = () => {
+    const nextStreak = profile.streak + 1;
+    const xpEarned = 50;
+    const newLog: WorkoutLog = {
+      id: `log-${Date.now()}`,
+      programId: activeProgram.id,
+      dayNumber: selectedDay.dayNumber,
+      completedAt: new Date().toISOString(),
+      completionRatio: 1,
+      scalingUsed: profile.scalingFactor,
+      xpEarned,
+      results: [],
+      status: 'completed',
+    };
+    const nextLogs = [newLog, ...logs];
+    setLogs(nextLogs);
+    saveLogs(nextLogs);
+
+    const nextDay = Math.min(
+      activeProgram.durationDays,
+      Math.max(profile.currentDay, selectedDay.dayNumber + 1)
+    );
+
+    updateProfile({
+      ...profile,
+      xp: profile.xp + xpEarned,
+      streak: nextStreak,
+      currentDay: nextDay,
+    });
+
+    setAdaptiveFeedback(`Rest Day selesai (+${xpEarned} XP)! Otot siap untuk sesi berikutnya.`);
+    setSelectedDayNum(nextDay);
+  };
+
+  const handleSimulateMissedDay = () => {
+    const { nextScaling, reason } = computeNextScalingFactor(
+      profile.scalingFactor,
+      0,
+      true
+    );
+    const missedLog: WorkoutLog = {
+      id: `log-${Date.now()}`,
+      programId: activeProgram.id,
+      dayNumber: selectedDay.dayNumber,
+      completedAt: new Date().toISOString(),
+      completionRatio: 0,
+      scalingUsed: profile.scalingFactor,
+      xpEarned: 0,
+      results: [],
+      status: 'missed',
+    };
+    const nextLogs = [missedLog, ...logs];
+    setLogs(nextLogs);
+    saveLogs(nextLogs);
+
+    updateProfile({
+      ...profile,
+      streak: 0,
+      scalingFactor: nextScaling,
+    });
+    setAdaptiveFeedback(reason);
+  };
+
+  const handleSaveProgram = (updated: WorkoutProgram) => {
+    const exists = programs.some((p) => p.id === updated.id);
+    const nextPrograms = exists
+      ? programs.map((p) => (p.id === updated.id ? updated : p))
+      : [...programs, updated];
+    setPrograms(nextPrograms);
+    savePrograms(nextPrograms);
+  };
+
+  const handleSelectProgram = (programId: string) => {
+    updateProfile({
+      ...profile,
+      activeProgramId: programId,
+      currentDay: 1,
+    });
+    setSelectedDayNum(1);
+  };
+
+  const handleCreateRoom = (room: PvPRoom) => {
+    const nextRooms = [room, ...rooms];
+    setRooms(nextRooms);
+    saveRooms(nextRooms);
+  };
+
+  const handleJoinRoom = (code: string): boolean => {
+    const found = rooms.find((r) => r.code.toUpperCase() === code);
+    if (!found) return false;
+    return true;
+  };
+
+  const getDayStatus = (dayNumber: number) => {
+    const dayLogs = logs.filter(
+      (l) => l.programId === activeProgram.id && l.dayNumber === dayNumber
+    );
+    if (dayLogs.some((l) => l.status === 'completed')) return 'completed';
+    if (dayLogs.some((l) => l.status === 'partial')) return 'partial';
+    if (dayLogs.some((l) => l.status === 'missed')) return 'missed';
+    return 'pending';
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+      {/* Top Navbar */}
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-800 bg-slate-900/80 px-6 py-4 backdrop-blur">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-emerald-400 text-slate-950 shadow-lg">
+            <Dumbbell className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-lg font-black tracking-tight text-white">
+              Calisthenics 28
+            </h1>
+            <p className="text-xs text-slate-400">
+              Adaptive Workout • Timer • PvP Challenge
+            </p>
+          </div>
+        </div>
+
+        {/* Navigation Tabs */}
+        <nav className="flex items-center gap-1.5 rounded-2xl bg-slate-950 p-1.5">
+          <button
+            onClick={() => setTab('workout')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+              tab === 'workout'
+                ? 'bg-sky-500 text-slate-950'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Calendar className="h-4 w-4" />
+            Latihan
+          </button>
+          <button
+            onClick={() => setTab('pvp')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+              tab === 'pvp'
+                ? 'bg-sky-500 text-slate-950'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Swords className="h-4 w-4" />
+            PvP Leaderboard
+          </button>
+          <button
+            onClick={() => setTab('editor')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+              tab === 'editor'
+                ? 'bg-sky-500 text-slate-950'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Sliders className="h-4 w-4" />
+            Program Editor
+          </button>
+        </nav>
+      </header>
+
+      {/* Stats Strip */}
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+          <div>
+            <p className="text-xs text-slate-400">Profil Atlet</p>
+            {editingName ? (
+              <input
+                autoFocus
+                value={profile.displayName}
+                onChange={(e) =>
+                  updateProfile({ ...profile, displayName: e.target.value })
+                }
+                onBlur={() => setEditingName(false)}
+                onKeyDown={(e) => e.key === 'Enter' && setEditingName(false)}
+                className="mt-1 w-32 rounded-lg border border-sky-500 bg-slate-950 px-2 py-0.5 text-sm font-bold text-white"
+              />
+            ) : (
+              <button
+                onClick={() => setEditingName(true)}
+                className="mt-0.5 inline-flex items-center gap-1.5 text-base font-extrabold text-white hover:text-sky-400"
+              >
+                {profile.displayName}
+                <Edit3 className="h-3.5 w-3.5 text-slate-500" />
+              </button>
+            )}
+          </div>
+          <span className="rounded-xl bg-sky-500/15 px-2.5 py-1 text-xs font-bold text-sky-400">
+            Day {profile.currentDay}/{activeProgram.durationDays}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+          <div>
+            <p className="text-xs text-slate-400">Total Poin PvP</p>
+            <p className="text-xl font-black text-sky-400">{profile.xp} XP</p>
+          </div>
+          <Zap className="h-7 w-7 text-sky-400/80" />
+        </div>
+
+        <div className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+          <div>
+            <p className="text-xs text-slate-400">Streak Aktif</p>
+            <p className="text-xl font-black text-orange-400">
+              {profile.streak} Hari
+            </p>
+          </div>
+          <Flame className="h-7 w-7 text-orange-400/80" />
+        </div>
+
+        <div className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+          <div>
+            <p className="text-xs text-slate-400">Target Adaptif (Opsi B)</p>
+            <p className="text-xl font-black text-emerald-400">
+              {Math.round(profile.scalingFactor * 100)}%
+            </p>
+          </div>
+          <Activity className="h-7 w-7 text-emerald-400/80" />
+        </div>
+      </section>
+
+      {/* Adaptive Feedback Banner */}
+      {adaptiveFeedback && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 px-5 py-3 text-xs text-sky-200">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 shrink-0 text-sky-400" />
+            <span>{adaptiveFeedback}</span>
+          </div>
+          <button
+            onClick={() => setAdaptiveFeedback(null)}
+            className="text-sky-400 hover:underline"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
+
+      {/* Main Content by Tab */}
+      {tab === 'workout' && (
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Left: 28-Day Schedule Grid */}
+          <div className="lg:col-span-7 space-y-4 rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-white">
+                  {activeProgram.title}
+                </h2>
+                <p className="text-xs text-slate-400">{activeProgram.subtitle}</p>
+              </div>
+              <button
+                onClick={handleSimulateMissedDay}
+                className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-medium text-slate-300 hover:bg-slate-700"
+                title="Uji logika Opsi B: menurunkan target sesi berikutnya jika hari terlewat"
+              >
+                Simulasi Terlewat (Uji Adaptif)
+              </button>
+            </div>
+
+            <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+              {activeProgram.days.map((d) => {
+                const status = getDayStatus(d.dayNumber);
+                const isSelected = selectedDayNum === d.dayNumber;
+                const isCurrent = profile.currentDay === d.dayNumber;
+
+                return (
+                  <button
+                    key={d.dayNumber}
+                    onClick={() => setSelectedDayNum(d.dayNumber)}
+                    className={`relative flex flex-col items-start justify-between rounded-2xl border p-2.5 text-left transition min-h-[76px] ${
+                      isSelected
+                        ? 'border-sky-400 bg-sky-500/15 ring-2 ring-sky-500/40'
+                        : d.type === 'rest'
+                        ? 'border-slate-800 bg-slate-950/70 text-slate-400 hover:border-slate-700'
+                        : d.type === 'test'
+                        ? 'border-amber-500/40 bg-amber-500/10 hover:border-amber-400'
+                        : 'border-slate-800 bg-slate-800/40 hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between">
+                      <span className="text-[11px] font-extrabold text-slate-300">
+                        D{d.dayNumber}
+                      </span>
+                      {status === 'completed' && (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                      )}
+                      {status === 'missed' && (
+                        <span className="h-2 w-2 rounded-full bg-rose-400" />
+                      )}
+                    </div>
+
+                    <span className="mt-1 text-[10px] font-semibold leading-tight text-slate-300">
+                      {d.type === 'rest'
+                        ? 'REST DAY'
+                        : d.type === 'test'
+                        ? 'MAX TEST'
+                        : `${d.exercises.length} Gerakan`}
+                    </span>
+
+                    {isCurrent && (
+                      <span className="mt-1 rounded bg-sky-500 px-1.5 py-0.5 text-[9px] font-black text-slate-950">
+                        AKTIF
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Right: Selected Day Detail Card */}
+          <div className="lg:col-span-5 flex flex-col justify-between space-y-5 rounded-3xl border border-slate-800 bg-slate-900/70 p-6">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="rounded-full bg-sky-500/15 px-3 py-1 text-xs font-bold text-sky-400">
+                  Day {selectedDay.dayNumber}
+                </span>
+                {profile.bestMaxPushUps > 0 && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-400">
+                    <Award className="h-4 w-4" />
+                    Best Test: {profile.bestMaxPushUps} reps
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <h3 className="text-xl font-extrabold text-white">
+                  {selectedDay.title}
+                </h3>
+                <p className="mt-1 text-xs text-slate-400">
+                  {selectedDay.type === 'rest'
+                    ? 'Fokus pemulihan otot, hidrasi, dan peregangan ringan.'
+                    : selectedDay.type === 'test'
+                    ? 'Lakukan Push-Ups maksimal dalam 1 set dengan teknik rapi.'
+                    : 'Target di bawah sudah disesuaikan otomatis dengan kondisi terakhir Anda.'}
+                </p>
+              </div>
+
+              {selectedDay.type !== 'rest' && (
+                <div className="space-y-2.5">
+                  {selectedDay.exercises.map((ex) => {
+                    const def = EXERCISE_CATALOG[ex.exerciseKey];
+                    const adjusted = getAdjustedTarget(ex, profile.scalingFactor);
+                    const isTimed = def.metricType === 'seconds';
+                    const isMax = def.metricType === 'max_reps';
+
+                    return (
+                      <div
+                        key={ex.id}
+                        className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-950/70 px-4 py-3"
+                      >
+                        <div>
+                          <p className="text-sm font-bold text-white">{def.name}</p>
+                          <p className="text-[11px] text-slate-400">{def.targetMuscles}</p>
+                        </div>
+                        <div className="text-right">
+                          {isMax ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-400">
+                              <Trophy className="h-3.5 w-3.5" />
+                              MAX REPS
+                            </span>
+                          ) : (
+                            <>
+                              <p className="text-sm font-extrabold text-sky-400">
+                                {isTimed
+                                  ? `${adjusted} detik`
+                                  : `${ex.sets} × ${adjusted}${ex.perSide ? ' / sisi' : ''}`}
+                              </p>
+                              {profile.scalingFactor < 1 && adjusted !== ex.target && (
+                                <p className="text-[10px] text-slate-500 line-through">
+                                  Asli: {isTimed ? `${ex.target}s` : `${ex.sets} × ${ex.target}`}
+                                </p>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {selectedDay.type === 'rest' ? (
+              <button
+                onClick={handleCompleteRestDay}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-3.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition"
+              >
+                <CheckCircle2 className="h-5 w-5" />
+                Tandai Rest Day Selesai (+50 XP)
+              </button>
+            ) : (
+              <button
+                onClick={() => setPlayingDayNum(selectedDay.dayNumber)}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-400 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg hover:opacity-95 transition"
+              >
+                <Play className="h-5 w-5 fill-current" />
+                Mulai Latihan Day {selectedDay.dayNumber}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {tab === 'pvp' && (
+        <PvPLeaderboard
+          profile={profile}
+          rooms={rooms}
+          globalPlayers={SEED_GLOBAL_PLAYERS}
+          onCreateRoom={handleCreateRoom}
+          onJoinRoom={handleJoinRoom}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      )}
+
+      {tab === 'editor' && (
+        <ProgramEditor
+          programs={programs}
+          activeProgramId={activeProgram.id}
+          onSaveProgram={handleSaveProgram}
+          onSelectProgram={handleSelectProgram}
+        />
+      )}
+
+      {/* Interactive Workout Player Modal */}
+      {playingDay && (
+        <WorkoutPlayer
+          day={playingDay}
+          scalingFactor={profile.scalingFactor}
+          onComplete={handleCompleteWorkout}
+          onClose={() => setPlayingDayNum(null)}
+        />
+      )}
     </div>
   );
 }
