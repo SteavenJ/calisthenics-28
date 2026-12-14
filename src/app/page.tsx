@@ -8,10 +8,12 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  Cloud,
   Download,
   Dumbbell,
   Edit3,
   Flame,
+  LogOut,
   Play,
   Sliders,
   Sparkles,
@@ -34,6 +36,17 @@ import {
   getDayDateInfo,
   getTodayLocalIso,
 } from '@/lib/calendarSync';
+import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
+import {
+  createCloudRoom,
+  fetchCloudLogs,
+  fetchCloudProfile,
+  fetchGlobalLeaderboard,
+  insertCloudLog,
+  joinCloudRoomByCode,
+  subscribePvPRealtime,
+  upsertCloudProfile,
+} from '@/lib/supabaseSync';
 import {
   DEFAULT_PROFILE,
   DEFAULT_ROOMS,
@@ -48,6 +61,7 @@ import {
   saveRooms,
   SEED_GLOBAL_PLAYERS,
 } from '@/lib/storage';
+import { AuthModal } from '@/components/AuthModal';
 import { CountdownPage } from '@/components/CountdownPage';
 import { PlacementTestModal } from '@/components/PlacementTestModal';
 import { ProgramEditor } from '@/components/ProgramEditor';
@@ -77,6 +91,9 @@ export default function HomePage() {
   const [expressMode, setExpressMode] = useState(false);
   const [showPlacementTest, setShowPlacementTest] = useState(false);
   const [previewCountdown, setPreviewCountdown] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [cloudUser, setCloudUser] = useState<{ id: string; email: string } | null>(null);
+  const [cloudGlobalPlayers, setCloudGlobalPlayers] = useState(SEED_GLOBAL_PLAYERS);
   const [adaptiveFeedback, setAdaptiveFeedback] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
 
@@ -143,9 +160,48 @@ export default function HomePage() {
         cal.status === 'active' ? cal.activeDayNumber : nextProfile.currentDay
       );
       setMounted(true);
+
+      // Check existing Supabase session if configured
+      const sb = getSupabaseClient();
+      if (sb) {
+        void sb.auth.getSession().then(async ({ data }) => {
+          const user = data.session?.user;
+          if (user) {
+            setCloudUser({ id: user.id, email: user.email || 'User' });
+            const [cProf, cLogs, cBoard] = await Promise.all([
+              fetchCloudProfile(user.id),
+              fetchCloudLogs(user.id),
+              fetchGlobalLeaderboard(),
+            ]);
+            if (cProf) {
+              setProfile(cProf);
+              saveProfile(cProf);
+            } else {
+              await upsertCloudProfile(user.id, { ...nextProfile, id: user.id });
+            }
+            if (cLogs.length > 0) {
+              setLogs(cLogs);
+              saveLogs(cLogs);
+            }
+            if (cBoard.length > 0) {
+              setCloudGlobalPlayers(cBoard);
+            }
+          }
+        });
+      }
     });
     return () => cancelAnimationFrame(id);
   }, []);
+
+  // Realtime PvP subscription when signed in
+  useEffect(() => {
+    if (!cloudUser) return;
+    return subscribePvPRealtime(() => {
+      void fetchGlobalLeaderboard().then((board) => {
+        if (board.length > 0) setCloudGlobalPlayers(board);
+      });
+    });
+  }, [cloudUser]);
 
   if (!mounted || programs.length === 0) {
     return (
@@ -187,6 +243,9 @@ export default function HomePage() {
   const updateProfile = (next: UserProfile) => {
     setProfile(next);
     saveProfile(next);
+    if (cloudUser) {
+      void upsertCloudProfile(cloudUser.id, next);
+    }
   };
 
   const handleCompleteWorkout = (
@@ -229,6 +288,9 @@ export default function HomePage() {
     const nextLogs = [newLog, ...logs];
     setLogs(nextLogs);
     saveLogs(nextLogs);
+    if (cloudUser) {
+      void insertCloudLog(cloudUser.id, newLog);
+    }
 
     const nextDay = Math.min(
       activeProgram.durationDays,
@@ -271,6 +333,9 @@ export default function HomePage() {
     const nextLogs = [newLog, ...logs];
     setLogs(nextLogs);
     saveLogs(nextLogs);
+    if (cloudUser) {
+      void insertCloudLog(cloudUser.id, newLog);
+    }
 
     const nextDay = Math.min(
       activeProgram.durationDays,
@@ -339,9 +404,15 @@ export default function HomePage() {
     const nextRooms = [room, ...rooms];
     setRooms(nextRooms);
     saveRooms(nextRooms);
+    if (cloudUser) {
+      void createCloudRoom(cloudUser.id, room);
+    }
   };
 
   const handleJoinRoom = (code: string): boolean => {
+    if (cloudUser) {
+      void joinCloudRoomByCode(cloudUser.id, code);
+    }
     const found = rooms.find((r) => r.code.toUpperCase() === code);
     if (!found) return false;
     return true;
@@ -442,6 +513,31 @@ export default function HomePage() {
             <Clock className="h-4 w-4" />
             Preview Countdown
           </button>
+          {isSupabaseConfigured && (
+            cloudUser ? (
+              <button
+                onClick={async () => {
+                  const sb = getSupabaseClient();
+                  if (sb) await sb.auth.signOut();
+                  setCloudUser(null);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 transition"
+                title={`Terhubung sebagai ${cloudUser.email} (klik untuk keluar)`}
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Cloud Aktif
+              </button>
+            ) : (
+              <button
+                onClick={() => setShowAuthModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/35 bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-300 hover:bg-sky-500/25 transition"
+                title="Masuk untuk sinkronisasi Supabase"
+              >
+                <Cloud className="h-3.5 w-3.5" />
+                Cloud Sync
+              </button>
+            )
+          )}
         </nav>
       </header>
 
@@ -814,7 +910,7 @@ export default function HomePage() {
         <PvPLeaderboard
           profile={profile}
           rooms={rooms}
-          globalPlayers={SEED_GLOBAL_PLAYERS}
+          globalPlayers={cloudGlobalPlayers}
           onCreateRoom={handleCreateRoom}
           onJoinRoom={handleJoinRoom}
         />
@@ -848,6 +944,30 @@ export default function HomePage() {
             setShowPlacementTest(false);
           }}
           onClose={() => setShowPlacementTest(false)}
+        />
+      )}
+
+      {/* Supabase Auth Modal */}
+      {showAuthModal && (
+        <AuthModal
+          onSuccess={async (userId, email) => {
+            setCloudUser({ id: userId, email });
+            setShowAuthModal(false);
+            const cloudProf = await fetchCloudProfile(userId);
+            if (cloudProf) {
+              setProfile(cloudProf);
+              saveProfile(cloudProf);
+            } else {
+              await upsertCloudProfile(userId, { ...profile, id: userId });
+            }
+            const cloudLogs = await fetchCloudLogs(userId);
+            if (cloudLogs.length > 0) {
+              setLogs(cloudLogs);
+              saveLogs(cloudLogs);
+            }
+            setAdaptiveFeedback(`Supabase Cloud Sync aktif (${email})!`);
+          }}
+          onClose={() => setShowAuthModal(false)}
         />
       )}
     </div>

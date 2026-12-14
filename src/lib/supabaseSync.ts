@@ -1,0 +1,211 @@
+import { getSupabaseClient } from '@/lib/supabase';
+import { LeaderboardEntry, PvPRoom, SetResult, UserProfile, WorkoutLog } from '@/types/workout';
+
+export interface DbProfileRow {
+  id: string;
+  display_name: string;
+  avatar_color: string;
+  xp: number;
+  streak: number;
+  scaling_factor: number;
+  active_program_id: string;
+  current_day: number;
+  start_date: string;
+  best_max_pushups: number;
+  updated_at?: string;
+}
+
+export interface DbWorkoutLogRow {
+  id?: string;
+  user_id: string;
+  program_id: string;
+  day_number: number;
+  completion_ratio: number;
+  scaling_used: number;
+  xp_earned: number;
+  max_test_result: number | null;
+  status: 'completed' | 'partial' | 'missed';
+  results_json: SetResult[];
+  completed_at: string;
+}
+
+export function toDbProfile(userId: string, p: UserProfile): DbProfileRow {
+  return {
+    id: userId,
+    display_name: p.displayName.slice(0, 40) || 'Operative',
+    avatar_color: p.avatarColor,
+    xp: Math.max(0, p.xp),
+    streak: Math.max(0, p.streak),
+    scaling_factor: Math.min(1, Math.max(0.7, Number(p.scalingFactor.toFixed(2)))),
+    active_program_id: p.activeProgramId,
+    current_day: Math.max(1, p.currentDay),
+    start_date: p.startDate || '2027-01-01',
+    best_max_pushups: Math.max(0, p.bestMaxPushUps),
+    updated_at: new Date().toISOString(),
+  };
+}
+
+export function fromDbProfile(row: DbProfileRow): UserProfile {
+  return {
+    id: row.id,
+    displayName: row.display_name,
+    avatarColor: row.avatar_color,
+    xp: row.xp,
+    streak: row.streak,
+    scalingFactor: Number(row.scaling_factor),
+    activeProgramId: row.active_program_id,
+    currentDay: row.current_day,
+    startDate: row.start_date || '2027-01-01',
+    bestMaxPushUps: row.best_max_pushups,
+  };
+}
+
+export function toDbLog(userId: string, log: WorkoutLog): DbWorkoutLogRow {
+  return {
+    user_id: userId,
+    program_id: log.programId,
+    day_number: log.dayNumber,
+    completion_ratio: Math.min(1, Math.max(0, Number(log.completionRatio.toFixed(3)))),
+    scaling_used: Math.min(1, Math.max(0.7, Number(log.scalingUsed.toFixed(2)))),
+    xp_earned: Math.max(0, log.xpEarned),
+    max_test_result: log.maxTestResult ?? null,
+    status: log.status,
+    results_json: log.results,
+    completed_at: log.completedAt,
+  };
+}
+
+export function fromDbLog(row: DbWorkoutLogRow): WorkoutLog {
+  return {
+    id: row.id || `cloud-${row.program_id}-${row.day_number}`,
+    programId: row.program_id,
+    dayNumber: row.day_number,
+    completedAt: row.completed_at,
+    completionRatio: Number(row.completion_ratio),
+    scalingUsed: Number(row.scaling_used),
+    xpEarned: row.xp_earned,
+    maxTestResult: row.max_test_result ?? undefined,
+    results: Array.isArray(row.results_json) ? row.results_json : [],
+    status: row.status,
+  };
+}
+
+export async function fetchCloudProfile(userId: string): Promise<UserProfile | null> {
+  const sb = getSupabaseClient();
+  if (!sb) return null;
+  const { data, error } = await sb
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return fromDbProfile(data as DbProfileRow);
+}
+
+export async function upsertCloudProfile(userId: string, profile: UserProfile): Promise<boolean> {
+  const sb = getSupabaseClient();
+  if (!sb) return false;
+  const { error } = await sb.from('profiles').upsert(toDbProfile(userId, profile));
+  return !error;
+}
+
+export async function fetchCloudLogs(userId: string): Promise<WorkoutLog[]> {
+  const sb = getSupabaseClient();
+  if (!sb) return [];
+  const { data, error } = await sb
+    .from('workout_logs')
+    .select('*')
+    .eq('user_id', userId)
+    .order('completed_at', { ascending: false });
+  if (error || !data) return [];
+  return (data as DbWorkoutLogRow[]).map(fromDbLog);
+}
+
+export async function insertCloudLog(userId: string, log: WorkoutLog): Promise<boolean> {
+  const sb = getSupabaseClient();
+  if (!sb) return false;
+  const { error } = await sb.from('workout_logs').insert(toDbLog(userId, log));
+  return !error;
+}
+
+export async function fetchGlobalLeaderboard(): Promise<LeaderboardEntry[]> {
+  const sb = getSupabaseClient();
+  if (!sb) return [];
+  const { data, error } = await sb
+    .from('global_leaderboard')
+    .select('*')
+    .limit(50);
+  if (error || !data) return [];
+  return data.map((row: Record<string, unknown>) => ({
+    userId: String(row.user_id),
+    displayName: String(row.display_name),
+    avatarColor: String(row.avatar_color || '#dc2626'),
+    xp: Number(row.xp || 0),
+    streak: Number(row.streak || 0),
+    currentDay: Number(row.current_day || 1),
+    completionRate: 100,
+    bestMaxPushUps: Number(row.best_max_pushups || 0),
+    lastActiveAt: String(row.last_active_at || new Date().toISOString()),
+  }));
+}
+
+export async function createCloudRoom(
+  userId: string,
+  room: PvPRoom
+): Promise<boolean> {
+  const sb = getSupabaseClient();
+  if (!sb) return false;
+  const { data, error } = await sb
+    .from('pvp_rooms')
+    .insert({
+      code: room.code,
+      name: room.name,
+      program_id: room.programId,
+      created_by: userId,
+    })
+    .select('id')
+    .single();
+  if (error || !data) return false;
+  await sb.from('pvp_members').upsert({ room_id: data.id, user_id: userId });
+  return true;
+}
+
+export async function joinCloudRoomByCode(
+  userId: string,
+  code: string
+): Promise<boolean> {
+  const sb = getSupabaseClient();
+  if (!sb) return false;
+  const { data, error } = await sb
+    .from('pvp_rooms')
+    .select('id')
+    .eq('code', code.toUpperCase())
+    .maybeSingle();
+  if (error || !data) return false;
+  const { error: joinErr } = await sb
+    .from('pvp_members')
+    .upsert({ room_id: data.id, user_id: userId });
+  return !joinErr;
+}
+
+export function subscribePvPRealtime(onUpdate: () => void): () => void {
+  const sb = getSupabaseClient();
+  if (!sb) return () => {};
+  const channel = sb
+    .channel('pvp-live-sync')
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'profiles' },
+      () => onUpdate()
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'pvp_members' },
+      () => onUpdate()
+    )
+    .subscribe();
+
+  return () => {
+    sb.removeChannel(channel);
+  };
+}
