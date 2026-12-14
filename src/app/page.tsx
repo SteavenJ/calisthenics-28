@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  Download,
   Dumbbell,
   Edit3,
   Flame,
@@ -25,6 +26,13 @@ import {
   computeNextScalingFactor,
   getAdjustedTarget,
 } from '@/lib/adaptive';
+import {
+  detectMissedDays,
+  generateICS,
+  getCalendarStatus,
+  getDayDateInfo,
+  getTodayLocalIso,
+} from '@/lib/calendarSync';
 import {
   DEFAULT_PROFILE,
   DEFAULT_ROOMS,
@@ -69,15 +77,66 @@ export default function HomePage() {
   const [editingName, setEditingName] = useState(false);
 
   useEffect(() => {
-    const p = loadProfile();
+    const rawProfile = loadProfile();
+    const p: UserProfile = {
+      ...DEFAULT_PROFILE,
+      ...rawProfile,
+      startDate: rawProfile.startDate || '2027-01-01',
+    };
     const progs = loadPrograms();
-    const l = loadLogs();
+    let l = loadLogs();
     const r = loadRooms();
-    setProfile(p);
+
+    const activeProg =
+      progs.find((pr) => pr.id === p.activeProgramId) ?? progs[0];
+    const todayIso = getTodayLocalIso();
+    const cal = getCalendarStatus(p.startDate, todayIso, activeProg.durationDays);
+    const missed = detectMissedDays(activeProg, l, p.startDate, todayIso);
+
+    let nextProfile = p;
+    if (missed.length > 0) {
+      let nextScaling = p.scalingFactor;
+      let lastReason = '';
+      const missedLogs: WorkoutLog[] = missed.map((dayNum) => {
+        const res = computeNextScalingFactor(nextScaling, 0, true);
+        nextScaling = res.nextScaling;
+        lastReason = res.reason;
+        return {
+          id: `auto-miss-${dayNum}-${Date.now()}`,
+          programId: activeProg.id,
+          dayNumber: dayNum,
+          completedAt: new Date().toISOString(),
+          completionRatio: 0,
+          scalingUsed: p.scalingFactor,
+          xpEarned: 0,
+          results: [],
+          status: 'missed',
+        };
+      });
+      l = [...missedLogs, ...l];
+      saveLogs(l);
+      nextProfile = {
+        ...p,
+        streak: 0,
+        scalingFactor: nextScaling,
+        currentDay: cal.activeDayNumber,
+      };
+      saveProfile(nextProfile);
+      setAdaptiveFeedback(
+        `${missed.length} hari latihan terlewat terdeteksi otomatis. ${lastReason}`
+      );
+    } else if (cal.status === 'active' && cal.activeDayNumber > p.currentDay) {
+      nextProfile = { ...p, currentDay: cal.activeDayNumber };
+      saveProfile(nextProfile);
+    }
+
+    setProfile(nextProfile);
     setPrograms(progs);
     setLogs(l);
     setRooms(r);
-    setSelectedDayNum(p.currentDay);
+    setSelectedDayNum(
+      cal.status === 'active' ? cal.activeDayNumber : nextProfile.currentDay
+    );
     setMounted(true);
   }, []);
 
@@ -91,6 +150,13 @@ export default function HomePage() {
 
   const activeProgram =
     programs.find((p) => p.id === profile.activeProgramId) ?? programs[0];
+  const todayIso = getTodayLocalIso();
+  const calendarStatus = getCalendarStatus(
+    profile.startDate,
+    todayIso,
+    activeProgram.durationDays
+  );
+  const selectedDayDate = getDayDateInfo(profile.startDate, selectedDayNum);
   const rawSelectedDay =
     activeProgram.days.find((d) => d.dayNumber === selectedDayNum) ??
     activeProgram.days[0];
@@ -261,6 +327,17 @@ export default function HomePage() {
     return true;
   };
 
+  const handleExportICS = () => {
+    const ics = generateICS(activeProgram, profile.startDate);
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${activeProgram.id}-${profile.startDate}.ics`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const getDayStatus = (dayNumber: number) => {
     const dayLogs = logs.filter(
       (l) => l.programId === activeProgram.id && l.dayNumber === dayNumber
@@ -406,7 +483,7 @@ export default function HomePage() {
       {/* Main Content by Tab */}
       {tab === 'workout' && (
         <div className="space-y-4">
-          {/* Program & Phase Switcher + Tes 2 Menit */}
+          {/* Program & Phase Switcher + Calendar Sync + Tes 2 Menit */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-3.5">
             <div className="flex flex-wrap items-center gap-1.5">
               {programs.map((prog) => (
@@ -423,14 +500,53 @@ export default function HomePage() {
                 </button>
               ))}
             </div>
-            <button
-              onClick={() => setShowPlacementTest(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25"
-            >
-              <ClipboardCheck className="h-4 w-4" />
-              Tes 2 Menit (Cek Fase)
-            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] text-slate-300">
+                <span>Mulai:</span>
+                <input
+                  type="date"
+                  value={profile.startDate}
+                  onChange={(e) =>
+                    e.target.value &&
+                    updateProfile({ ...profile, startDate: e.target.value })
+                  }
+                  className="bg-transparent font-bold text-sky-400 focus:outline-none"
+                />
+              </label>
+
+              <button
+                onClick={handleExportICS}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+                title="Unduh jadwal 28 hari ke Google / Apple Calendar"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export .ics
+              </button>
+
+              <button
+                onClick={() => setShowPlacementTest(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25"
+              >
+                <ClipboardCheck className="h-4 w-4" />
+                Tes 2 Menit (Cek Fase)
+              </button>
+            </div>
           </div>
+
+          {calendarStatus.status === 'upcoming' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-500/30 bg-indigo-500/10 px-4 py-2.5 text-xs text-indigo-200">
+              <span>
+                Jadwal tersinkron dengan kalender nyata: dimulai dalam{' '}
+                <strong className="text-white">
+                  {calendarStatus.daysUntilStart} hari
+                </strong>{' '}
+                ({getDayDateInfo(profile.startDate, 1).weekday},{' '}
+                {getDayDateInfo(profile.startDate, 1).shortDate}{' '}
+                {profile.startDate.slice(0, 4)}). Anda tetap bisa latihan/uji coba lebih awal!
+              </span>
+            </div>
+          )}
 
           <div className="grid gap-6 lg:grid-cols-12">
           {/* Left: 28-Day Schedule Grid */}
@@ -456,12 +572,13 @@ export default function HomePage() {
                 const status = getDayStatus(d.dayNumber);
                 const isSelected = selectedDayNum === d.dayNumber;
                 const isCurrent = profile.currentDay === d.dayNumber;
+                const dateInfo = getDayDateInfo(profile.startDate, d.dayNumber);
 
                 return (
                   <button
                     key={d.dayNumber}
                     onClick={() => setSelectedDayNum(d.dayNumber)}
-                    className={`relative flex flex-col items-start justify-between rounded-2xl border p-2.5 text-left transition min-h-[76px] ${
+                    className={`relative flex flex-col items-start justify-between rounded-2xl border p-2.5 text-left transition min-h-[84px] ${
                       isSelected
                         ? 'border-sky-400 bg-sky-500/15 ring-2 ring-sky-500/40'
                         : d.type === 'rest'
@@ -482,6 +599,10 @@ export default function HomePage() {
                         <span className="h-2 w-2 rounded-full bg-rose-400" />
                       )}
                     </div>
+
+                    <span className="text-[9px] font-medium text-slate-400">
+                      {dateInfo.weekday}, {dateInfo.shortDate}
+                    </span>
 
                     <span className="mt-1 text-[10px] font-semibold leading-tight text-slate-300">
                       {d.type === 'rest'
@@ -509,7 +630,7 @@ export default function HomePage() {
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="rounded-full bg-sky-500/15 px-3 py-1 text-xs font-bold text-sky-400">
-                  Day {selectedDay.dayNumber}
+                  Day {selectedDay.dayNumber} • {selectedDayDate.weekday}, {selectedDayDate.shortDate}
                 </span>
                 <div className="flex items-center gap-2">
                   {selectedDay.type !== 'rest' && (

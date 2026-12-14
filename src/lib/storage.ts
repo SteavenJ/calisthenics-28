@@ -18,6 +18,7 @@ export const DEFAULT_PROFILE: UserProfile = {
   scalingFactor: 1.0,
   activeProgramId: CALISTHENICS_28_PROGRAM.id,
   currentDay: 1,
+  startDate: '2027-01-01',
   bestMaxPushUps: 0,
 };
 

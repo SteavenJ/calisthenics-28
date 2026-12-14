@@ -90,6 +90,7 @@ export interface UserProfile {
   scalingFactor: number; // 0.70 .. 1.00
   activeProgramId: string;
   currentDay: number;
+  startDate: string; // YYYY-MM-DD (default: 2027-01-01)
   bestMaxPushUps: number;
 }
 
