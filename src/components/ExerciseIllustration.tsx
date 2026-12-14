@@ -125,13 +125,42 @@ export function ExerciseIllustration({ exerciseKey, className = '' }: ExerciseIl
       metalness: 0.3,
     });
 
-    // Optional Bench / Box for Incline & Decline Push-Ups
-    if (exerciseKey === 'incline_push_ups' || exerciseKey === 'decline_push_ups') {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.38, 0.65), propMat);
-      box.position.set(exerciseKey === 'incline_push_ups' ? 0.58 : -0.68, 0.19, 0);
+    // Optional Bench / Box / Bar Props
+    if (
+      exerciseKey === 'incline_push_ups' ||
+      exerciseKey === 'decline_push_ups' ||
+      exerciseKey === 'box_squats' ||
+      exerciseKey === 'table_rows'
+    ) {
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(
+          exerciseKey === 'table_rows' ? 1.15 : 0.65,
+          exerciseKey === 'table_rows' ? 0.08 : 0.38,
+          0.65
+        ),
+        propMat
+      );
+      box.position.set(
+        exerciseKey === 'incline_push_ups'
+          ? 0.58
+          : exerciseKey === 'table_rows'
+          ? 0.05
+          : exerciseKey === 'box_squats'
+          ? -0.28
+          : -0.68,
+        exerciseKey === 'table_rows' ? 0.72 : 0.19,
+        0
+      );
       box.castShadow = true;
       box.receiveShadow = true;
       scene.add(box);
+    }
+
+    if (exerciseKey === 'pull_ups' || exerciseKey === 'front_lever') {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.3, 16), propMat);
+      bar.rotation.x = Math.PI / 2;
+      bar.position.set(0, 1.48, 0);
+      scene.add(bar);
     }
 
     // Articulated 3D Athlete Rig
@@ -277,7 +306,7 @@ export function ExerciseIllustration({ exerciseKey, className = '' }: ExerciseIl
         leftLeg.mid.rotation.z = -driveL * 1.35;
         rightLeg.root.rotation.z = driveR * 1.15;
         rightLeg.mid.rotation.z = -driveR * 1.35;
-      } else if (exerciseKey === 'squats') {
+      } else if (exerciseKey === 'squats' || exerciseKey === 'box_squats') {
         const drop = wave * 0.26;
         pelvis.position.set(-wave * 0.12, 0.72 - drop, 0);
         spine.rotation.z = -wave * 0.32;
@@ -290,6 +319,72 @@ export function ExerciseIllustration({ exerciseKey, className = '' }: ExerciseIl
         // Arms forward for balance
         leftArm.root.rotation.z = 0.25 + wave * 1.1;
         rightArm.root.rotation.z = 0.25 + wave * 1.1;
+      } else if (exerciseKey === 'table_rows' || exerciseKey === 'towel_rows') {
+        pelvis.position.set(0, 0.28 + wave * 0.18, 0);
+        pelvis.rotation.z = exerciseKey === 'towel_rows' ? 0.45 - wave * 0.2 : 1.35 - wave * 0.22;
+        leftArm.root.rotation.z = 1.45 - wave * 0.6;
+        rightArm.root.rotation.z = 1.45 - wave * 0.6;
+        leftArm.mid.rotation.z = wave * 1.25;
+        rightArm.mid.rotation.z = wave * 1.25;
+      } else if (exerciseKey === 'planche_lean' || exerciseKey === 'tuck_planche') {
+        pelvis.position.set(-0.15, exerciseKey === 'tuck_planche' ? 0.42 : 0.28, 0);
+        pelvis.rotation.z = -1.45;
+        leftArm.root.rotation.z = 1.65;
+        rightArm.root.rotation.z = 1.65;
+        if (exerciseKey === 'tuck_planche') {
+          leftLeg.root.rotation.z = 1.5;
+          rightLeg.root.rotation.z = 1.5;
+          leftLeg.mid.rotation.z = -1.8;
+          rightLeg.mid.rotation.z = -1.8;
+        }
+        jointMat.emissiveIntensity = 0.4 + wave * 0.45;
+      } else if (exerciseKey === 'frog_stand') {
+        pelvis.position.set(-0.1, 0.42, 0);
+        pelvis.rotation.z = -1.15;
+        leftArm.root.rotation.z = 1.35;
+        rightArm.root.rotation.z = 1.35;
+        leftArm.mid.rotation.z = -0.6;
+        rightArm.mid.rotation.z = -0.6;
+        leftLeg.root.rotation.z = 1.3;
+        rightLeg.root.rotation.z = 1.3;
+        leftLeg.mid.rotation.z = -1.7;
+        rightLeg.mid.rotation.z = -1.7;
+      } else if (exerciseKey === 'wall_handstand' || exerciseKey === 'handstand_push_ups') {
+        const dip = exerciseKey === 'handstand_push_ups' ? wave * 0.18 : 0;
+        pelvis.position.set(0, 0.96 - dip, 0);
+        pelvis.rotation.z = Math.PI;
+        leftArm.root.rotation.z = 0.08;
+        rightArm.root.rotation.z = 0.08;
+        if (exerciseKey === 'handstand_push_ups') {
+          leftArm.mid.rotation.z = -wave * 1.2;
+          rightArm.mid.rotation.z = -wave * 1.2;
+        }
+      } else if (exerciseKey === 'tuck_l_sit') {
+        pelvis.position.set(0, 0.28, 0);
+        leftArm.root.rotation.z = 0.12;
+        rightArm.root.rotation.z = 0.12;
+        leftLeg.root.rotation.z = 1.55;
+        rightLeg.root.rotation.z = 1.55;
+        leftLeg.mid.rotation.z = -1.45;
+        rightLeg.mid.rotation.z = -1.45;
+        jointMat.emissiveIntensity = 0.4 + wave * 0.4;
+      } else if (exerciseKey === 'pull_ups' || exerciseKey === 'front_lever') {
+        if (exerciseKey === 'pull_ups') {
+          pelvis.position.set(0, 0.56 + wave * 0.28, 0);
+          leftArm.root.rotation.z = Math.PI - 0.15;
+          rightArm.root.rotation.z = Math.PI - 0.15;
+          leftArm.mid.rotation.z = wave * 1.45;
+          rightArm.mid.rotation.z = wave * 1.45;
+        } else {
+          pelvis.position.set(0, 0.92, 0);
+          pelvis.rotation.z = 1.55;
+          leftArm.root.rotation.z = 1.55;
+          rightArm.root.rotation.z = 1.55;
+          leftLeg.root.rotation.z = 1.3;
+          rightLeg.root.rotation.z = 1.3;
+          leftLeg.mid.rotation.z = -1.6;
+          rightLeg.mid.rotation.z = -1.6;
+        }
       } else if (exerciseKey === 'lunges') {
         const drop = wave * 0.22;
         pelvis.position.set(0, 0.72 - drop, 0);

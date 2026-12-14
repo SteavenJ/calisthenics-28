@@ -6,7 +6,18 @@ export type ExerciseKey =
   | 'lunges'
   | 'plank'
   | 'mountain_climbers'
-  | 'max_push_ups';
+  | 'max_push_ups'
+  | 'box_squats'
+  | 'table_rows'
+  | 'towel_rows'
+  | 'planche_lean'
+  | 'frog_stand'
+  | 'wall_handstand'
+  | 'tuck_l_sit'
+  | 'pull_ups'
+  | 'tuck_planche'
+  | 'front_lever'
+  | 'handstand_push_ups';
 
 export type MetricType = 'reps' | 'seconds' | 'max_reps';
 

@@ -1,4 +1,5 @@
 import { CALISTHENICS_28_PROGRAM } from '@/data/calisthenics28';
+import { PHASE_PROGRAMS } from '@/data/phases';
 import { LeaderboardEntry, PvPRoom, UserProfile, WorkoutLog, WorkoutProgram } from '@/types/workout';
 
 const KEYS = {
@@ -96,12 +97,13 @@ export function saveProfile(profile: UserProfile): void {
 }
 
 export function loadPrograms(): WorkoutProgram[] {
+  const builtIns = [CALISTHENICS_28_PROGRAM, ...PHASE_PROGRAMS];
   const stored = safeRead<WorkoutProgram[]>(KEYS.PROGRAMS, []);
   if (!stored.length) {
-    return [CALISTHENICS_28_PROGRAM];
+    return builtIns;
   }
-  const hasDefault = stored.some((p) => p.id === CALISTHENICS_28_PROGRAM.id);
-  return hasDefault ? stored : [CALISTHENICS_28_PROGRAM, ...stored];
+  const missingBuiltIns = builtIns.filter((b) => !stored.some((s) => s.id === b.id));
+  return [...stored, ...missingBuiltIns];
 }
 
 export function savePrograms(programs: WorkoutProgram[]): void {

@@ -7,12 +7,23 @@ const MAX_SCALING = 1.0;
  * Applies the user's adaptive scaling factor (Opsi B) to an exercise target.
  * Ensures a safe minimum of 3 reps or 10 seconds.
  */
+const TIMED_KEYS = new Set([
+  'plank',
+  'mountain_climbers',
+  'planche_lean',
+  'frog_stand',
+  'wall_handstand',
+  'tuck_l_sit',
+  'tuck_planche',
+  'front_lever',
+]);
+
 export function getAdjustedTarget(exercise: ProgramExercise, scalingFactor: number): number {
   if (exercise.exerciseKey === 'max_push_ups' || exercise.target === 0) {
     return 0;
   }
   const scaled = Math.round(exercise.target * scalingFactor);
-  const minFloor = exercise.exerciseKey === 'plank' || exercise.exerciseKey === 'mountain_climbers' ? 10 : 3;
+  const minFloor = TIMED_KEYS.has(exercise.exerciseKey) ? 10 : 3;
   return Math.max(minFloor, scaled);
 }
 

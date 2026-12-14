@@ -6,6 +6,8 @@ import {
   Award,
   Calendar,
   CheckCircle2,
+  ClipboardCheck,
+  Clock,
   Dumbbell,
   Edit3,
   Flame,
@@ -17,6 +19,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { EXERCISE_CATALOG } from '@/data/calisthenics28';
+import { getExpressDay } from '@/data/phases';
 import {
   calculateSessionXP,
   computeNextScalingFactor,
@@ -35,6 +38,7 @@ import {
   saveRooms,
   SEED_GLOBAL_PLAYERS,
 } from '@/lib/storage';
+import { PlacementTestModal } from '@/components/PlacementTestModal';
 import { ProgramEditor } from '@/components/ProgramEditor';
 import { PvPLeaderboard } from '@/components/PvPLeaderboard';
 import { WorkoutPlayer } from '@/components/WorkoutPlayer';
@@ -59,6 +63,8 @@ export default function HomePage() {
 
   const [selectedDayNum, setSelectedDayNum] = useState<number>(1);
   const [playingDayNum, setPlayingDayNum] = useState<number | null>(null);
+  const [expressMode, setExpressMode] = useState(false);
+  const [showPlacementTest, setShowPlacementTest] = useState(false);
   const [adaptiveFeedback, setAdaptiveFeedback] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
 
@@ -85,13 +91,16 @@ export default function HomePage() {
 
   const activeProgram =
     programs.find((p) => p.id === profile.activeProgramId) ?? programs[0];
-  const selectedDay =
+  const rawSelectedDay =
     activeProgram.days.find((d) => d.dayNumber === selectedDayNum) ??
     activeProgram.days[0];
-  const playingDay =
+  const selectedDay = expressMode ? getExpressDay(rawSelectedDay) : rawSelectedDay;
+  const rawPlayingDay =
     playingDayNum !== null
       ? activeProgram.days.find((d) => d.dayNumber === playingDayNum) ?? null
       : null;
+  const playingDay =
+    rawPlayingDay && expressMode ? getExpressDay(rawPlayingDay) : rawPlayingDay;
 
   const updateProfile = (next: UserProfile) => {
     setProfile(next);
@@ -396,7 +405,34 @@ export default function HomePage() {
 
       {/* Main Content by Tab */}
       {tab === 'workout' && (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-4">
+          {/* Program & Phase Switcher + Tes 2 Menit */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-3.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {programs.map((prog) => (
+                <button
+                  key={prog.id}
+                  onClick={() => handleSelectProgram(prog.id)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                    activeProgram.id === prog.id
+                      ? 'bg-sky-500 text-slate-950'
+                      : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  {prog.title.split('•')[0].trim()}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => setShowPlacementTest(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25"
+            >
+              <ClipboardCheck className="h-4 w-4" />
+              Tes 2 Menit (Cek Fase)
+            </button>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-12">
           {/* Left: 28-Day Schedule Grid */}
           <div className="lg:col-span-7 space-y-4 rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -469,16 +505,32 @@ export default function HomePage() {
           {/* Right: Selected Day Detail Card */}
           <div className="lg:col-span-5 flex flex-col justify-between space-y-5 rounded-3xl border border-slate-800 bg-slate-900/70 p-6">
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="rounded-full bg-sky-500/15 px-3 py-1 text-xs font-bold text-sky-400">
                   Day {selectedDay.dayNumber}
                 </span>
-                {profile.bestMaxPushUps > 0 && (
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-400">
-                    <Award className="h-4 w-4" />
-                    Best Test: {profile.bestMaxPushUps} reps
-                  </span>
-                )}
+                <div className="flex items-center gap-2">
+                  {selectedDay.type !== 'rest' && (
+                    <button
+                      onClick={() => setExpressMode((v) => !v)}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                        expressMode
+                          ? 'bg-amber-500 text-slate-950'
+                          : 'border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
+                      }`}
+                      title="Versi ringkas 30 menit (set dipadatkan, tetap dihitung progres)"
+                    >
+                      <Clock className="h-3 w-3" />
+                      Express 30m
+                    </button>
+                  )}
+                  {profile.bestMaxPushUps > 0 && (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-400">
+                      <Award className="h-4 w-4" />
+                      Best: {profile.bestMaxPushUps}
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div>
@@ -558,6 +610,7 @@ export default function HomePage() {
             )}
           </div>
         </div>
+        </div>
       )}
 
       {tab === 'pvp' && (
@@ -586,6 +639,18 @@ export default function HomePage() {
           scalingFactor={profile.scalingFactor}
           onComplete={handleCompleteWorkout}
           onClose={() => setPlayingDayNum(null)}
+        />
+      )}
+
+      {/* Placement Test (Tes 2 Menit) Modal */}
+      {showPlacementTest && (
+        <PlacementTestModal
+          onApplyPhase={(phaseId, summary) => {
+            handleSelectProgram(phaseId);
+            setAdaptiveFeedback(summary);
+            setShowPlacementTest(false);
+          }}
+          onClose={() => setShowPlacementTest(false)}
         />
       )}
     </div>
