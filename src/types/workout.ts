@@ -92,6 +92,11 @@ export interface UserProfile {
   currentDay: number;
   startDate: string; // YYYY-MM-DD (default: 2027-01-01)
   bestMaxPushUps: number;
+  /** Private body profile fields (never shared on PvP leaderboards) */
+  age?: number;
+  weightKg?: number;
+  heightCm?: number;
+  gender?: 'male' | 'female';
 }
 
 export interface LeaderboardEntry {

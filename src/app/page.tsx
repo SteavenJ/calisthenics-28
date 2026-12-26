@@ -994,13 +994,25 @@ export default function HomePage() {
         />
       )}
 
-      {/* First-visit Operative Nickname Onboarding */}
+      {/* First-visit Operative Body & Nickname Onboarding */}
       {showNicknameModal && (
         <NicknameModal
           initialName={profile.displayName}
-          onConfirm={(nickname) => {
+          onConfirm={({ nickname, age, weightKg, heightCm, gender, recommendation }) => {
             markNicknameSet();
-            updateProfile({ ...profile, displayName: nickname });
+            updateProfile({
+              ...profile,
+              displayName: nickname,
+              age,
+              weightKg,
+              heightCm,
+              gender,
+              activeProgramId: recommendation.recommendedPhaseId,
+              scalingFactor: recommendation.initialScaling,
+              currentDay: 1,
+            });
+            setSelectedDayNum(1);
+            setAdaptiveFeedback(recommendation.reason);
             setShowNicknameModal(false);
           }}
         />
