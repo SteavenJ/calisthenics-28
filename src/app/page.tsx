@@ -43,6 +43,7 @@ import {
   ensureCloudSession,
   fetchCloudLogs,
   fetchCloudProfile,
+  fetchCloudRooms,
   fetchGlobalLeaderboard,
   insertCloudLog,
   joinCloudRoomByCode,
@@ -185,10 +186,11 @@ export default function HomePage() {
         void ensureCloudSession().then(async (sessionUser) => {
           if (sessionUser) {
             setCloudUser({ id: sessionUser.id, email: sessionUser.email });
-            const [cProf, cLogs, cBoard] = await Promise.all([
+            const [cProf, cLogs, cBoard, cRooms] = await Promise.all([
               fetchCloudProfile(sessionUser.id),
               fetchCloudLogs(sessionUser.id),
               fetchGlobalLeaderboard(),
+              fetchCloudRooms(sessionUser.id),
             ]);
             if (cProf) {
               setProfile(cProf);
@@ -206,6 +208,10 @@ export default function HomePage() {
             if (cBoard.length > 0) {
               setCloudGlobalPlayers(cBoard);
             }
+            if (cRooms.length > 0) {
+              setRooms(cRooms);
+              saveRooms(cRooms);
+            }
           }
         });
       }
@@ -219,6 +225,12 @@ export default function HomePage() {
     return subscribePvPRealtime(() => {
       void fetchGlobalLeaderboard().then((board) => {
         if (board.length > 0) setCloudGlobalPlayers(board);
+      });
+      void fetchCloudRooms(cloudUser.id).then((cRooms) => {
+        if (cRooms.length > 0) {
+          setRooms(cRooms);
+          saveRooms(cRooms);
+        }
       });
     });
   }, [cloudUser]);
@@ -424,22 +436,38 @@ export default function HomePage() {
     setSelectedDayNum(1);
   };
 
-  const handleCreateRoom = (room: PvPRoom) => {
+  const handleCreateRoom = async (room: PvPRoom): Promise<PvPRoom | null> => {
+    if (cloudUser) {
+      const cloudCreated = await createCloudRoom(cloudUser.id, room);
+      if (cloudCreated) {
+        const nextRooms = [cloudCreated, ...rooms.filter((r) => r.code !== cloudCreated.code)];
+        setRooms(nextRooms);
+        saveRooms(nextRooms);
+        return cloudCreated;
+      }
+    }
     const nextRooms = [room, ...rooms];
     setRooms(nextRooms);
     saveRooms(nextRooms);
-    if (cloudUser) {
-      void createCloudRoom(cloudUser.id, room);
-    }
+    return room;
   };
 
-  const handleJoinRoom = (code: string): boolean => {
+  const handleJoinRoom = async (code: string): Promise<string | null> => {
+    const normalized = code.trim().toUpperCase();
     if (cloudUser) {
-      void joinCloudRoomByCode(cloudUser.id, code);
+      const joinedCloud = await joinCloudRoomByCode(cloudUser.id, normalized);
+      if (joinedCloud) {
+        const nextRooms = [
+          joinedCloud,
+          ...rooms.filter((r) => r.code.toUpperCase() !== joinedCloud.code.toUpperCase()),
+        ];
+        setRooms(nextRooms);
+        saveRooms(nextRooms);
+        return joinedCloud.id;
+      }
     }
-    const found = rooms.find((r) => r.code.toUpperCase() === code);
-    if (!found) return false;
-    return true;
+    const found = rooms.find((r) => r.code.toUpperCase() === normalized);
+    return found ? found.id : null;
   };
 
   const handleExportICS = () => {

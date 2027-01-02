@@ -10,8 +10,8 @@ interface PvPLeaderboardProps {
   profile: UserProfile;
   rooms: PvPRoom[];
   globalPlayers: LeaderboardEntry[];
-  onCreateRoom: (room: PvPRoom) => void;
-  onJoinRoom: (code: string) => boolean;
+  onCreateRoom: (room: PvPRoom) => Promise<PvPRoom | null> | void;
+  onJoinRoom: (code: string) => Promise<string | null>;
 }
 
 export function PvPLeaderboard({
@@ -27,6 +27,7 @@ export function PvPLeaderboard({
   const [newRoomName, setNewRoomName] = useState('');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [joinFeedback, setJoinFeedback] = useState<string | null>(null);
+  const [joining, setJoining] = useState(false);
 
   const activeRoom = rooms.find((r) => r.id === selectedRoomId) ?? rooms[0];
 
@@ -63,7 +64,7 @@ export function PvPLeaderboard({
     setTimeout(() => setCopiedCode(null), 1800);
   };
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newRoomName.trim() || 'Squad Baru';
     const room: PvPRoom = {
@@ -74,21 +75,30 @@ export function PvPLeaderboard({
       createdBy: profile.id,
       members: [],
     };
-    onCreateRoom(room);
-    setSelectedRoomId(room.id);
+    const created = await onCreateRoom(room);
+    setSelectedRoomId(created?.id || room.id);
     setNewRoomName('');
   };
 
-  const handleJoin = (e: React.FormEvent) => {
+  const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = onJoinRoom(joinCode.trim().toUpperCase());
-    if (ok) {
-      setJoinFeedback('Berhasil bergabung ke room!');
-      setJoinCode('');
-    } else {
-      setJoinFeedback('Kode invite tidak ditemukan (coba: FIT28).');
+    const cleaned = joinCode.trim().toUpperCase();
+    if (!cleaned) return;
+    setJoining(true);
+    setJoinFeedback(null);
+    try {
+      const joinedRoomId = await onJoinRoom(cleaned);
+      if (joinedRoomId) {
+        setSelectedRoomId(joinedRoomId);
+        setJoinFeedback('Berhasil bergabung ke room!');
+        setJoinCode('');
+      } else {
+        setJoinFeedback('Kode invite tidak ditemukan di server (coba: FIT28).');
+      }
+    } finally {
+      setJoining(false);
     }
-    setTimeout(() => setJoinFeedback(null), 2500);
+    setTimeout(() => setJoinFeedback(null), 3000);
   };
 
   return (
@@ -201,10 +211,11 @@ export function PvPLeaderboard({
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400"
+                disabled={joining}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400 disabled:opacity-50"
               >
                 <Users className="h-3.5 w-3.5" />
-                Gabung
+                {joining ? 'Memeriksa...' : 'Gabung'}
               </button>
             </form>
 

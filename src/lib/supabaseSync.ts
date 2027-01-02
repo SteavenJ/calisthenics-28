@@ -176,43 +176,137 @@ export async function fetchGlobalLeaderboard(): Promise<LeaderboardEntry[]> {
   }));
 }
 
+export function mapCloudRoom(
+  roomRow: {
+    id: string;
+    code: string;
+    name: string;
+    program_id: string;
+    created_by: string | null;
+  },
+  memberProfiles: DbProfileRow[]
+): PvPRoom {
+  return {
+    id: roomRow.id,
+    code: roomRow.code,
+    name: roomRow.name,
+    programId: roomRow.program_id,
+    createdBy: roomRow.created_by || '',
+    members: memberProfiles.map((p) => ({
+      userId: p.id,
+      displayName: p.display_name,
+      avatarColor: p.avatar_color || '#dc2626',
+      xp: Number(p.xp || 0),
+      streak: Number(p.streak || 0),
+      currentDay: Number(p.current_day || 1),
+      completionRate: 100,
+      bestMaxPushUps: Number(p.best_max_pushups || 0),
+      lastActiveAt: p.updated_at || new Date().toISOString(),
+    })),
+  };
+}
+
+async function fetchMembersForRoom(roomId: string): Promise<DbProfileRow[]> {
+  const sb = getSupabaseClient();
+  if (!sb) return [];
+  const { data: memberships } = await sb
+    .from('pvp_members')
+    .select('user_id')
+    .eq('room_id', roomId);
+  const userIds = (memberships || []).map((m: { user_id: string }) => m.user_id);
+  if (userIds.length === 0) return [];
+  const { data: profiles } = await sb
+    .from('profiles')
+    .select('*')
+    .in('id', userIds);
+  return (profiles as DbProfileRow[]) || [];
+}
+
+export async function fetchCloudRooms(userId: string): Promise<PvPRoom[]> {
+  const sb = getSupabaseClient();
+  if (!sb) return [];
+  const { data: memberships } = await sb
+    .from('pvp_members')
+    .select('room_id')
+    .eq('user_id', userId);
+  const roomIds = (memberships || []).map((m: { room_id: string }) => m.room_id);
+  if (roomIds.length === 0) return [];
+
+  const { data: roomsData } = await sb
+    .from('pvp_rooms')
+    .select('*')
+    .in('id', roomIds);
+  if (!roomsData) return [];
+
+  return Promise.all(
+    roomsData.map(async (r) => {
+      const members = await fetchMembersForRoom(r.id);
+      return mapCloudRoom(r, members);
+    })
+  );
+}
+
 export async function createCloudRoom(
   userId: string,
   room: PvPRoom
-): Promise<boolean> {
+): Promise<PvPRoom | null> {
   const sb = getSupabaseClient();
-  if (!sb) return false;
+  if (!sb) return null;
   const { data, error } = await sb
     .from('pvp_rooms')
     .insert({
-      code: room.code,
+      code: room.code.toUpperCase(),
       name: room.name,
       program_id: room.programId,
       created_by: userId,
     })
-    .select('id')
+    .select('*')
     .single();
-  if (error || !data) return false;
+  if (error || !data) return null;
   await sb.from('pvp_members').upsert({ room_id: data.id, user_id: userId });
-  return true;
+  const members = await fetchMembersForRoom(data.id);
+  return mapCloudRoom(data, members);
 }
 
 export async function joinCloudRoomByCode(
   userId: string,
-  code: string
-): Promise<boolean> {
+  rawCode: string
+): Promise<PvPRoom | null> {
   const sb = getSupabaseClient();
-  if (!sb) return false;
-  const { data, error } = await sb
+  if (!sb) return null;
+  const code = rawCode.trim().toUpperCase();
+  if (!code) return null;
+
+  let { data: roomRow } = await sb
     .from('pvp_rooms')
-    .select('id')
-    .eq('code', code.toUpperCase())
+    .select('*')
+    .eq('code', code)
     .maybeSingle();
-  if (error || !data) return false;
+
+  // Auto-seed default FIT28 room in Supabase if it doesn't exist yet
+  if (!roomRow && code === 'FIT28') {
+    const { data: seeded } = await sb
+      .from('pvp_rooms')
+      .insert({
+        code: 'FIT28',
+        name: '28-Day Squad',
+        program_id: 'calisthenics-28-default',
+        created_by: userId,
+      })
+      .select('*')
+      .maybeSingle();
+    roomRow = seeded;
+  }
+
+  if (!roomRow) return null;
+
   const { error: joinErr } = await sb
     .from('pvp_members')
-    .upsert({ room_id: data.id, user_id: userId });
-  return !joinErr;
+    .upsert({ room_id: roomRow.id, user_id: userId });
+  if (joinErr) return null;
+
+  const members = await fetchMembersForRoom(roomRow.id);
+  return mapCloudRoom(roomRow, members);
 }
 
 export function subscribePvPRealtime(onUpdate: () => void): () => void {

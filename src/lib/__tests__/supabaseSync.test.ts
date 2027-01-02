@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   fromDbLog,
   fromDbProfile,
+  mapCloudRoom,
   toDbLog,
   toDbProfile,
 } from '@/lib/supabaseSync';
@@ -55,5 +56,37 @@ describe('Supabase Sync Mappers (TDD)', () => {
     expect(roundTrip.programId).toBe('fase-00');
     expect(roundTrip.dayNumber).toBe(1);
     expect(roundTrip.status).toBe('completed');
+  });
+
+  it('maps a cloud PvP room with member profiles cleanly', () => {
+    const room = mapCloudRoom(
+      {
+        id: 'room-uuid-1',
+        code: 'ABCD12',
+        name: 'Tim Alpha',
+        program_id: 'fase-01',
+        created_by: 'u1',
+      },
+      [
+        {
+          id: 'u1',
+          display_name: 'Steaven',
+          avatar_color: '#dc2626',
+          xp: 120,
+          streak: 2,
+          scaling_factor: 1,
+          active_program_id: 'fase-01',
+          current_day: 2,
+          start_date: '2027-01-01',
+          best_max_pushups: 15,
+        },
+      ]
+    );
+
+    expect(room.id).toBe('room-uuid-1');
+    expect(room.code).toBe('ABCD12');
+    expect(room.members).toHaveLength(1);
+    expect(room.members[0].displayName).toBe('Steaven');
+    expect(room.members[0].xp).toBe(120);
   });
 });
