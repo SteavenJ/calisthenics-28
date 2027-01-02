@@ -71,6 +71,7 @@ import { NicknameModal } from '@/components/NicknameModal';
 import { PlacementTestModal } from '@/components/PlacementTestModal';
 import { ProgramEditor } from '@/components/ProgramEditor';
 import { PvPLeaderboard } from '@/components/PvPLeaderboard';
+import { PwaInstallButton } from '@/components/PwaInstallButton';
 import { WorkoutPlayer } from '@/components/WorkoutPlayer';
 import {
   PvPRoom,
@@ -536,6 +537,7 @@ export default function HomePage() {
             <Clock className="h-4 w-4" />
             Preview Countdown
           </button>
+          <PwaInstallButton />
           {isSupabaseConfigured && (
             cloudUser ? (
               <button
