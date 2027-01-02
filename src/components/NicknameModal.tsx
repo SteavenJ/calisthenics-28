@@ -19,14 +19,24 @@ interface NicknameModalProps {
   onConfirm: (payload: OnboardingPayload) => void;
 }
 
+function clampInt(raw: string, min: number, max: number, fallback: number): number {
+  const parsed = parseInt(raw, 10);
+  if (Number.isNaN(parsed)) return fallback;
+  return Math.max(min, Math.min(max, parsed));
+}
+
 export function NicknameModal({ initialName, onConfirm }: NicknameModalProps) {
   const [name, setName] = useState(
     initialName.startsWith('Operative #') ? '' : initialName
   );
-  const [age, setAge] = useState(28);
-  const [weightKg, setWeightKg] = useState(70);
-  const [heightCm, setHeightCm] = useState(172);
+  const [ageInput, setAgeInput] = useState('28');
+  const [weightInput, setWeightInput] = useState('70');
+  const [heightInput, setHeightInput] = useState('172');
   const [gender, setGender] = useState<Gender>('male');
+
+  const age = clampInt(ageInput, 13, 90, 28);
+  const weightKg = clampInt(weightInput, 30, 250, 70);
+  const heightCm = clampInt(heightInput, 120, 230, 172);
 
   const recommendation = recommendStartingPoint({
     age,
@@ -83,34 +93,37 @@ export function NicknameModal({ initialName, onConfirm }: NicknameModalProps) {
             <div>
               <label className="mb-1 block text-[11px] text-slate-400">Umur (thn)</label>
               <input
-                type="number"
-                min={13}
-                max={90}
-                value={age}
-                onChange={(e) => setAge(Math.max(13, Math.min(90, Number(e.target.value))))}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                value={ageInput}
+                onChange={(e) => setAgeInput(e.target.value.replace(/\D/g, ''))}
+                onBlur={() => setAgeInput(String(age))}
+                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
               />
             </div>
             <div>
               <label className="mb-1 block text-[11px] text-slate-400">Berat (kg)</label>
               <input
-                type="number"
-                min={30}
-                max={250}
-                value={weightKg}
-                onChange={(e) => setWeightKg(Math.max(30, Math.min(250, Number(e.target.value))))}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                type="text"
+                inputMode="numeric"
+                maxLength={3}
+                value={weightInput}
+                onChange={(e) => setWeightInput(e.target.value.replace(/\D/g, ''))}
+                onBlur={() => setWeightInput(String(weightKg))}
+                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
               />
             </div>
             <div>
               <label className="mb-1 block text-[11px] text-slate-400">Tinggi (cm)</label>
               <input
-                type="number"
-                min={120}
-                max={230}
-                value={heightCm}
-                onChange={(e) => setHeightCm(Math.max(120, Math.min(230, Number(e.target.value))))}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                type="text"
+                inputMode="numeric"
+                maxLength={3}
+                value={heightInput}
+                onChange={(e) => setHeightInput(e.target.value.replace(/\D/g, ''))}
+                onBlur={() => setHeightInput(String(heightCm))}
+                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
               />
             </div>
             <div>
@@ -118,7 +131,7 @@ export function NicknameModal({ initialName, onConfirm }: NicknameModalProps) {
               <select
                 value={gender}
                 onChange={(e) => setGender(e.target.value as Gender)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
               >
                 <option value="male">Pria</option>
                 <option value="female">Wanita</option>
